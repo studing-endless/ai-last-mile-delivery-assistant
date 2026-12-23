@@ -4,7 +4,7 @@
 |---|---|---|
 | 面试官 | 用 B 说明为何少开车仍会晚收工 | [官网与实录](https://studing-endless.github.io/ai-last-mile-delivery-assistant/#video) |
 | 产品经理 | 判断哪些风险可由人权衡、哪些不能放行 | [需求取舍](02-product-requirements.md) |
-| 界面设计师 | 对照四页及手机布局检查提示、禁用选项和空状态 | [标注截图](04-prd.md) |
+| 界面设计师 | 对照四页及手机布局检查提示、禁用选项和空状态 | [页面实拍](04-prd.md) |
 | 开发人员 | 找到计算来源、版本校验和两种保存方式 | [实现路径](05-development.md) |
 | 测试人员 | 从新会话开始，完成 B 并验证 C 不能提交 | [验收清单](06-acceptance.md) |
 

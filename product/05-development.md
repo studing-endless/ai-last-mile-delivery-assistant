@@ -8,6 +8,9 @@
 | 资格和版本 | [复核规则](../src/review_service.py)分别检查两套方案，计算差异，以 revision 标识证据版本。输入变化后重新复核 |
 | 公开演示 | [页面](review_app/workbench.js)负责展示和确认。[会话适配](review_app/session.js)用浏览器临时存储保存选择和理由。不可作为可信审计日志 |
 | 本地持久版 | [本机入口](../review_app.py)只接受本机访问。读取 /api/state，向 /api/decisions 提交任务、版本、方案、理由。版本冲突返回 409，选项或理由错误返回 422。决定及当时证据写入 SQLite 单文件数据库 |
+| 导入与校验 | [Excel 读取](../src/import_delivery.py)只在本机工作台启用。检查两套顺序、包裹、时区和双向行驶数据，通过后生成复核任务 |
+| 试算 | [识别调整条件](../src/trial_ai.py)与[重新计算时程](../src/what_if.py)分开。页面回放读[已核验示例](review_app/trial_examples.json)，不调用模型 |
+| 页面与交接 | 修改工作台源文件后运行 `python -m product.build_review_demo`。先检查是否缺资料，再按风险和用时排列。只归档人工核对的报告 |
 | 模型 | [分析程序](../src/advisor.py)调用 DeepSeek，使用[只读查询](../src/review_ai.py)。服务端补齐时间与窗口数据，按规则提供排序。旧评估使用的 answer 函数不代表当前 consult 的表现 |
 | Streamlit | [独立服务端页面](../app.py)用当前会话保存决定，独立于本地数据库。支持下载决定，配置模型后可另存报告 |
 

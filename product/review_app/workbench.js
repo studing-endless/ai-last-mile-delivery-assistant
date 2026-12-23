@@ -436,13 +436,20 @@ function bindSupplement(task) {
 }
 function renderDetail(task, archived = false) {
   const record = complete(task);
+  const blocked = Boolean(task.block_reason);
+  const risk = blocked ? "" : riskTimeline(task);
+  const time = blocked ? "" : timeline(task);
+  const position = blocked ? "" : stationPosition(task);
+  const station = position ? `<section class="panel">${position}</section>` : "";
+  const first = blocked ? alerts(task) + (archived ? "" : supplement(task)) : "";
   const trial=archived?"":trialPanel(task);
   const sourceLabel = task.imported ? "本地数据模拟" : task.version.includes("补证") ? "人工补证后复核" : task.id === "R" ? "模拟调序" : task.id === "C" ? (task.valid.suggested ? "人工补证后复核" : "仅有汇总") : "历史数据回放";
   main.innerHTML = `<a class="crumb" href="#queue">← 复核工作台</a><div class="page-head"><div><h1>${safe(taskTitle(task))}</h1>
     <p>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站 · ${fmt(task.packages)} 包裹 · ${sourceLabel}</p></div>
     <div class="action-row">${trial?'<button type="button" data-trial-jump>调整试算</button>':""}${record || archived ? `<a href="#history" class="button primary">查看本次决定 →</a>` : `<a href="#decision/${task.id}" class="button${task.block_reason ? "" : " primary"}">${task.block_reason && !task.valid.historical ? "查看选择限制" : "选择方案"} →</a>`}</div></div>
-    ${metricCards(task)}<div class="detail-grid"><div class="stack">${alerts(task)}${task.block_reason?"":timeline(task)}${task.block_reason&&!archived?supplement(task):""}</div>${archived?"":assistant(task)}</div>
-    <div class="stack visual-evidence">${task.block_reason?"":riskTimeline(task)}${task.block_reason?"":stationPosition(task)&&`<section class="panel">${stationPosition(task)}</section>`}</div>
+    ${first ? `<div class="stack">${first}</div>` : ""}${metricCards(task)}
+    ${blocked ? (archived ? "" : assistant(task)) : `<div class="detail-grid"><div class="stack">${alerts(task)}${risk || time}</div>${archived?"":assistant(task)}</div>`}
+    <div class="stack visual-evidence">${risk ? time : ""}${station}</div>
     ${trial}<div class="stack evidence-stack"><section class="panel ${task.block_reason?"unverified":""}"><div class="section-head"><h2>${task.block_reason?"旧汇总数据（待核实）":"用时与风险明细"}</h2><small>差值 = 新方案 − 原方案</small></div><div class="table-wrap">
     <table class="comparison"><thead><tr><th scope="col">指标</th><th scope="col">原方案</th><th scope="col">新方案</th><th scope="col">差值</th></tr></thead><tbody>
     ${fields.map(([key, label]) => `<tr><td>${label}</td><td>${metric(task.historical[key], key)}</td><td>${metric(task.suggested[key], key)}</td><td>${metricChange(delta(task.historical[key], task.suggested[key]), key)}</td></tr>`).join("")}

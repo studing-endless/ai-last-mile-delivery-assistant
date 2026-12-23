@@ -1,10 +1,20 @@
-# AI 配送方案复核助手
+# AI配送方案复核助手
 
 一个面向配送规划人员的 AI 决策辅助产品。发车前，规划员需要判断新路线是否值得采用。即使开车时间缩短，司机也可能因为提前到达而增加等待，或者错过商家约定的配送时段。
 
 **这个产品帮助规划员发现问题、查明原因，并选择合适的配送方案。**
 
-[立即体验](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/) · [产品介绍](https://studing-endless.github.io/ai-last-mile-delivery-assistant/) · [服务端演示](https://ai-last-mile-assistant.streamlit.app/)
+[立即体验](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/) · [产品介绍](https://studing-endless.github.io/ai-last-mile-delivery-assistant/)
+
+**第一次体验**　先打开 [B 的等待原因](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/#detail/B)，再看 [R 的包裹时间轴](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/#detail/R)。最后回到 B，选择原方案，填写理由，核对交接报告并确认。在历史记录中下载结果。
+
+[![工作台实拍，优先复核新增风险，资料不足单列](product/screens/queue.jpg)](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)
+
+| 使用方式 | 能做什么 | 保存位置 |
+|---|---|---|
+| 公开工作台（推荐体验） | 查固定案例、回放试算、下载模板、人工选择并导出。不上传 Excel，不请求模型 | 浏览器当前会话 |
+| 本地完整版 | 导入匿名 Excel、补资料、复核。配置 DeepSeek 后可自由问答；有计算数据时可试算 | 本机 SQLite 数据库 |
+| [备用服务端](https://ai-last-mile-assistant.streamlit.app/) | 单页复核和导出，无 Excel 导入。实时分析需服务端配置，公网不提供付费对话 | 独立会话，不与前两者同步 |
 
 ## 产品如何解决问题？
 
@@ -26,11 +36,11 @@
 
 公开网页可体验固定问题、历史试算示例及操作流程，不调用付费模型；本地配置 DeepSeek 和原始数据后可自由提问并重新计算。
 
-### AI 试算（本地，需完整原始数据）
+### AI 试算（本地，需要对应任务的计算数据）
 
 用户可以描述“晚出发20分钟”或“把某个站点后移几站”，由 DeepSeek 提取调整条件，程序重新计算等待、预计返站、总耗时和新增风险，比较当前与已有方案。试算结果不会覆盖原方案、新方案或历史决定，用户可以将候选写入交接草稿或导出，不会自动审批。试算限定晚出发0–120分钟、指定配送站点后移0–10站，每次最多6个候选；不是全局重新优化或实际调度。
 
-需将四个原始 JSON 放在 data/raw（或以 `--raw-dir` 指定目录）；Streamlit 使用 DELIVERY_RAW_DIR 指定。仅有公开快照不能重新计算。非商业学习场景可运行 `python validation/fetch_trial_routes.py <临时目录>` 下载官方数据的前三条路线，包含现有 B/N 路线及两条用于独立验证的路线，原始文件不应提交至 GitHub。缺少匹配数据时系统会停止试算。
+完整导入的任务使用表内数据。预置路线需将四个原始 JSON 放在 data/raw（或以 `--raw-dir` 指定目录）；Streamlit 使用 DELIVERY_RAW_DIR 指定。仅有公开快照不能重新计算。非商业学习场景可运行 `python validation/fetch_trial_routes.py <临时目录>` 下载官方数据的前三条路线，包含现有 B/N 路线及两条用于独立验证的路线，原始文件不应提交至 GitHub。缺少匹配数据时系统会停止试算。
 
 
 ### 导入自己的配送数据（本地）
@@ -41,7 +51,7 @@
 
 ## 已完成什么？
 
-基于 3 条真实历史配送路线构建 4 个模拟场景：
+3 条历史路线构成 4 个独立复核情景。N 和 B 共用一条原路线，新方案不同。
 
 | 场景 | 验证内容 |
 |---|---|
@@ -50,7 +60,9 @@
 | R：新增配送风险 | 在模拟调序场景中定位可能错过约定时段的包裹 |
 | C：资料不足 | 提示补充资料，禁止在关键依据不足时确认 |
 
-完成可交互原型和产品文档，最新版通过 138 项 Python 自动化测试。真实浏览器试算在3条历史路线上完成7个问题：5个计算问题正确，2个越界请求均被拦截，其中1个提示分类错误，随后已修复并离线回放。以上是模拟复核功能证据，并非真实企业使用后的效率或成本收益。[真实验证记录](product/11-ai-trial-validation.md)。
+本轮通过 138 项 Python 测试和两组 JavaScript 回归，Chrome 在 4 种宽度验证了查看异常、试算回放和交接导出。本轮未请求模型。
+
+此前的真实浏览器试算在3条历史路线上完成7个问题：5个计算问题正确，2个越界请求均被拦截，其中1个提示分类错误，随后已修复并离线回放。以上是模拟复核功能证据，并非真实企业使用后的效率或成本收益。[真实验证记录](product/11-ai-trial-validation.md)。
 
 ## 产品设计过程
 
@@ -59,7 +71,7 @@
 | 问题调研 | 比较历史配送数据，参考[同类产品](product/01-product-research.md)，梳理[原有流程的问题](product/00-current-product-audit.md) |
 | 需求和设计 | 确定[优先解决的问题](product/02-product-requirements.md)，完成[交互原型](product/03-prototype/README.md)和[产品需求文档](product/04-prd.md) |
 | 开发与测试 | [实现说明](product/05-development.md) · [功能测试记录](product/06-acceptance.md) |
-| 评估与迭代 | [早期模型测试](product/07-evaluation.md) · [真实问答测试](product/final-validation.md) · [测试录屏](https://studing-endless.github.io/ai-last-mile-delivery-assistant/#video) · [最新改进](product/10-evidence-closure.md) |
+| 评估与迭代 | [早期模型测试](product/07-evaluation.md) · [真实问答测试](product/final-validation.md) · [测试录屏](https://studing-endless.github.io/ai-last-mile-delivery-assistant/#video) · [补齐证据](product/10-evidence-closure.md) · [AI 试算](product/11-ai-trial-validation.md) · [Excel 导入](product/12-local-data-import-validation.md) · [页面走查](product/13-ui-copy-review.md) · [可视化](product/14-visual-workbench.md) · [最新改进与验收](product/06-acceptance.md#release) |
 
 本项目使用历史数据模拟，不会实时规划路线或实际派车。尚未开展真实用户访谈、使用效率实验或企业运营验证。历史截图和录屏保留当时的版本和问题，当前界面以在线体验为准。
 

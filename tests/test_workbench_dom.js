@@ -44,7 +44,11 @@ const click=async selector=>{const el=d.querySelector(selector);assert.ok(el,sel
  assert.equal(d.querySelector("#workspace h1").textContent,"历史决策");assert.match(d.querySelector(".report-content").textContent,/已人工核对/);
  await go("queue");assert.equal(d.querySelectorAll(".task-list tbody tr").length,1); // risk filter persists
  await click('[data-filter="all"]');assert.equal(d.querySelectorAll(".task-list tbody tr").length,3);
- await go("detail/C");assert.match(d.querySelector(".notice strong").textContent,/待补资料/);
+ const before=(a,b)=>assert.ok(d.querySelector(a).compareDocumentPosition(d.querySelector(b)) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+ await go("detail/B");before(".time-visual",".comparison");
+ await go("detail/R");before(".risk-visual",".time-visual");
+ assert.equal(d.querySelectorAll(".window-card").length,4);
+ await go("detail/C");before("#supplement",".comparison");assert.match(d.querySelector(".notice strong").textContent,/待补资料/);
  assert.equal(d.querySelector("#export-evidence").textContent,"下载缺失资料清单");
  assert.equal(d.querySelector("#supplement-form"),null);
  await go("decision/C");assert.ok([...d.querySelectorAll('input[name="choice"]')].every(e=>e.disabled));
