@@ -9,22 +9,22 @@
   <script defer src="workbench.js"></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#queue"><span class="brand-mark" aria-hidden="true">⇄</span><span>AI配送方案复核助手<small>配送规划工作台</small></span></a><span class="mode" id="mode">离线任务</span></header>
+  <header class="topbar"><a class="brand" href="#queue"><span class="brand-mark" aria-hidden="true">⇄</span><span>AI配送方案复核助手</span></a><span class="mode" id="mode">模拟数据</span></header>
   <div class="shell">
     <aside class="rail">
       <nav aria-label="工作区">
         <a id="nav-queue" href="#queue"><span aria-hidden="true">▤</span>复核工作台</a>
         <a id="nav-history" href="#history"><span aria-hidden="true">◷</span>历史决策</a>
       </nav>
-      <div class="rail-note">离线复核<br><small>选择仅用于练习，不会发车。<br><a href="https://registry.opendata.aws/amazon-last-mile-challenges/">Amazon 历史数据</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> · 非商业模拟</small></div>
+      <div class="rail-note">演示说明<br><small>所有选择仅供模拟，不会发车。<br><a href="https://registry.opendata.aws/amazon-last-mile-challenges/">Amazon 历史数据</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> · 非商业模拟</small></div>
     </aside>
     <main id="workspace" tabindex="-1" aria-label="方案复核"></main>
   </div>
   <dialog id="confirm" aria-labelledby="confirm-title">
     <form method="dialog">
-      <h2 id="confirm-title">确认本次方案选择</h2>
+      <h2 id="confirm-title">确认选择</h2>
       <p id="confirm-detail"></p>
-      <div class="dialog-actions"><button value="cancel" autofocus>返回检查</button><button class="primary" value="save">确认记录</button></div>
+      <div class="dialog-actions"><button value="cancel" autofocus>返回修改</button><button class="primary" value="save">保存决定</button></div>
     </form>
   </dialog>
   <div id="status" class="sr-only" role="status" aria-live="polite"></div>

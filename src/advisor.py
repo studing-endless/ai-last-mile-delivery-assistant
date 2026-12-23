@@ -16,12 +16,12 @@ GUIDE = """你辅助配送规划员做发车前离线复核。当前任务由服
 
 def decision_guidance(task):
     if not task["valid"]["suggested"]:
-        return "建议方案无有效依据，先补齐同版本资料；不得以填写理由替代证据。"
+        return "新方案缺少依据，请先补齐资料。不得仅凭填写理由确认。"
     if task["new_risk"] > 0:
-        return "优先核对新增风险对象与时间窗口；若目标是不增加已知窗口风险，保留历史方案，再验证其他安排。"
+        return "优先核对新增风险包裹与允许配送时段；若目标是不增加已知时段风险，可保留原方案，再验证其他安排。"
     if task["deltas"]["total_operation_seconds"] > 0:
-        return "若目标是缩短总作业且没有其他已验证收益，当前证据支持保留历史方案；其他取舍须人工验证。"
-    return "若目标是缩短总作业且现有约束均满足，可考虑建议方案。仍须人工确认。"
+        return "若目标是缩短预计总耗时且没有其他已验证收益，可优先保留原方案，其他取舍需要补充依据。"
+    return "若目标是缩短预计总耗时且现有约束均满足，可考虑新方案，由人确认。"
 
 
 def response_focus(question):
@@ -97,7 +97,7 @@ def consult(key, question, task, tasks, records, previous=None, client=None):
             calls.append(dict(tool=n,ok=True,origin="model" if n in names else "application"))
         valid=task["valid"]
         options=[label for side,label in [("historical","历史"),("suggested","建议")] if valid[side]]
-        eligibility="可人工选择："+"、".join(options) if options else "两侧不可选，需补证。"
+        eligibility="可选："+"、".join(options) if options else "两套方案均不可选，需补齐资料。"
         evidence="离线模拟 · "+task["version"]+" · "+task["source"]+"\n"+eligibility+"\n"
         if pool:
             q=queue(tasks,records)
@@ -122,7 +122,7 @@ def consult(key, question, task, tasks, records, previous=None, client=None):
             {"id": "time", "anchor": "evidence-time", "label": "时间与等待", "text": evidence_text("compare_task", facts["compare_task"])},
             {"id": "risk", "anchor": "evidence-risk", "label": "风险对象与窗口", "text": evidence_text("inspect_windows", facts["inspect_windows"])},
             {"id": "decision", "anchor": "evidence-source", "label": "条件建议与边界", "text": eligibility+"。"+decision_guidance(task)},
-            {"id": "unknown", "anchor": "evidence-source", "label": "不能判断", "text": "两侧均为离线模拟；没有实际客户损失、司机真实工时或运营可接受阈值的证据。"},
+            {"id": "unknown", "anchor": "evidence-source", "label": "不能判断", "text": "两套方案均为模拟，没有实际客户损失、司机真实工时或可接受延误标准的证据。"},
         ]
         if pool:
             reasons=[]
@@ -142,7 +142,7 @@ def consult(key, question, task, tasks, records, previous=None, client=None):
         indexed = {c["id"]: c for c in claims}
         chosen = [indexed[k] for k in order if k in indexed]
         origin = "rules" if focus == "queue" else ("model_selected_evidence" if focus == selected_focus else "verified_tool_fallback")
-        title = "按工作台规则排序" if focus == "queue" else "DeepSeek 辅助选择证据 · 程序核对事实 · 待人工确认"
+        title = "按工作台规则排序" if focus == "queue" else "AI 分析 · 依据当前模拟数据"
         return finish(title+"\n"+"\n".join(c["label"]+"："+c["text"] for c in chosen),
                       origin=origin,claims=chosen,focus=focus,source={"source":task["source"],"version":task["version"],"revision":task["revision"]})
     except Exception:

@@ -15,8 +15,8 @@
   .comparison.comparison td {border:0;text-align:left;font-size:14px;padding:5px 0}
   .comparison td:first-child {grid-column:1/-1;width:auto;font-weight:700}
   .comparison td:nth-child(2)::before,.comparison td:nth-child(3)::before {display:block;color:var(--muted)}
-  .comparison td:nth-child(2)::before {content:"历史方案"}
-  .comparison td:nth-child(3)::before {content:"建议方案"}
+  .comparison td:nth-child(2)::before {content:"原方案"}
+  .comparison td:nth-child(3)::before {content:"新方案"}
   .comparison td:last-child {grid-column:1/-1}
   .comparison td:last-child::before {content:"差值  "}
 }
@@ -30,3 +30,5 @@
 .report-content{white-space:pre-wrap;overflow-wrap:anywhere}
 #supplement-form label{display:grid;gap:5px}
 #evidence-file{max-width:100%}
+
+.legend-mark{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:middle}.legend-mark.drive{background:#267765}.legend-mark.service{background:#7a9cbb}.legend-mark.wait{background:#d88b2c}

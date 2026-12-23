@@ -1,0 +1,47 @@
+/* Test the generated page in a DOM simulator, not a live browser.
+   Optional dev dependency: npm install --no-save jsdom@26; node tests/test_workbench_dom.js */
+const {JSDOM,VirtualConsole}=require("jsdom");
+const assert=require("node:assert/strict"), fs=require("node:fs");
+const errors=[], consoleProxy=new VirtualConsole();
+consoleProxy.on("jsdomError",e=>errors.push(e));
+const dom=new JSDOM(fs.readFileSync("docs/review/index.html","utf8"),{
+    url:"https://example.test/review/#queue",runScripts:"dangerously",virtualConsole:consoleProxy,
+    beforeParse(w){
+      w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
+      w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+    }
+});
+const w=dom.window,d=w.document, tick=()=>new Promise(r=>w.setTimeout(r,30));
+const go=async route=>{w.location.hash=route;await tick();};
+const click=async selector=>{const el=d.querySelector(selector);assert.ok(el,selector);el.click();await tick();};
+(async()=>{
+ await tick();
+ assert.equal(d.querySelector("#workspace h1").textContent,"复核工作台");
+ assert.equal(d.querySelectorAll(".task-list tbody tr").length,4);
+ await click('[data-filter="risk"]');assert.equal(d.querySelectorAll(".task-list tbody tr").length,1);
+ await go("detail/B");
+ assert.equal(d.querySelector(".notice strong").textContent,"预计多耗时 3分44.7秒");
+ assert.equal(d.querySelectorAll(".time-row svg").length,2);
+ assert.match(d.querySelector(".wait-flow").textContent,/BP.*17:07:32.3.*22分27.7秒.*17:30:00/s);
+ await click('[data-question="time"]');
+ assert.match(d.querySelector("#answer").textContent,/抵消了行驶节省/);
+ await click('[data-evidence="evidence-time"]');assert.equal(d.getElementById("evidence-time").open,true);
+ const report=d.querySelector("#draft-report");report.value="已人工核对：等待抵消行驶节省，应保留原方案。";report.dispatchEvent(new w.Event("input"));
+ await go("decision/B");assert.equal(d.querySelector("#final-report").value,report.value);
+ await click('input[name="choice"][value="historical"]');
+ await click('button[type="submit"]');assert.match(d.querySelector("#decision-error").textContent,/选择理由/);
+ d.querySelector("#reason").value="等待抵消节省";d.querySelector("#report-approved").checked=true;
+ d.querySelector("#decision-form").dispatchEvent(new w.Event("submit",{bubbles:true,cancelable:true}));
+ const dialog=d.querySelector("#confirm");assert.equal(dialog.open,true);assert.match(d.querySelector("#confirm-detail").textContent,/已人工审核/);
+ dialog.returnValue="save";dialog.open=false;dialog.dispatchEvent(new w.Event("close"));await tick(); await tick();
+ assert.equal(d.querySelector("#workspace h1").textContent,"历史决策");assert.match(d.querySelector(".report-content").textContent,/已人工核对/);
+ await go("queue");assert.equal(d.querySelectorAll(".task-list tbody tr").length,1); // risk filter persists
+ await click('[data-filter="all"]');assert.equal(d.querySelectorAll(".task-list tbody tr").length,3);
+ await go("detail/C");assert.match(d.querySelector(".notice strong").textContent,/待补资料/);
+ assert.equal(d.querySelector("#export-evidence").textContent,"下载缺失资料清单");
+ assert.equal(d.querySelector("#supplement-form"),null);
+ await go("decision/C");assert.ok([...d.querySelectorAll('input[name="choice"]')].every(e=>e.disabled));
+ assert.ok(d.querySelector('#decision-form button[type="submit"]').disabled);
+ assert.deepEqual(errors,[]);console.log("DOM simulation: queue filter, B time chart/evidence, report handoff, C blocking passed");
+ dom.window.close();
+})().catch(e=>{console.error(e);dom.window.close();process.exitCode=1;});
