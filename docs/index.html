@@ -10,30 +10,32 @@
 <header><nav><span>AI配送方案复核助手</span><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant">GitHub ↗</a></nav>
 <section><div><small>配送规划 · 发车前复核</small>
 <h1>开车时间短了，<br><em>为什么反而晚收工？</em></h1>
-<p>配送计划不能只看行驶时间。对比两套方案的用时和风险，找到异常原因，再决定是否采用新方案。</p>
+<p>帮助配送规划人员在发车前对比两套方案，发现等待增加、可能错过配送时段等问题，查明原因，再决定是否采用新方案。</p>
 <a class="cta" href="./review/index.html">开始体验 →</a>
 <p><small>无需登录 · 使用历史数据模拟 · 不会实际发车</small></p>
 </div>
-<div class="example"><p class="label">情景 B · 同一批包裹</p><h2>新方案为什么更慢？</h2>
+<div class="example"><p class="label">模拟案例 · 同一批包裹</p><h2>新方案为什么更慢？</h2>
 <div class="row"><span>行驶时间</span><b class="gain">−18分43秒</b></div>
 <div class="row"><span>等待时间</span><b class="loss">+22分27.7秒</b></div>
 <div class="row"><span>预计总耗时</span><b class="loss">+3分44.7秒</b></div>
-<p>BP 站提前到达，须等至允许服务时间。额外等待抵消了行驶节省。</p>
-<a href="./review/index.html#detail/B">查看完整依据 →</a>
+<p>新方案提前到达 BP 站，但还没到商家接收货物的时间。多出的等待超过了节省的行驶时间。如果目标是缩短总耗时，可考虑保留原方案。</p>
+<a href="./review/index.html#detail/B">查看原因和数据 →</a>
 </div></section></header>
 <main>
 <h2>从发现问题到留下决定</h2><article>
-<div class="card"><h3>1. 找异常</h3><p>优先查看存在时段风险的任务。资料不足的任务单列。</p></div>
-<div class="card"><h3>2. 核对原因</h3><p>比较用时，定位等待站点和有风险的包裹。证据不足时不做推断。</p></div>
-<div class="card"><h3>3. 确认方案</h3><p>填写选择理由，可附上审核后的交接报告并导出记录。</p></div></article>
+<div class="card"><h3>1. 找异常</h3><p>找出可能错过约定配送时间、预计总耗时增加或资料不足的任务。</p></div>
+<div class="card"><h3>2. 核对原因</h3><p>对比原方案和新方案，查看在哪个站点等待、哪些包裹可能受影响。</p></div>
+<div class="card"><h3>3. 确认方案</h3><p>选择合适的方案，记录理由和交接报告。关键资料不足时不能确认。</p></div></article>
 <h2>AI 在这里做什么？</h2>
-<p>本地 DeepSeek 根据问题选择查询工具。系统从数据生成可核对的事实、条件建议和未知项，最终由规划员确认。在线版仅提供固定查询，不调用付费模型。</p>
+<p>规划员可以问“为什么新方案更晚结束？”或“哪些包裹可能赶不上约定时间？”本地 DeepSeek 根据问题调用查询工具，系统用数据解释原因、给出处理建议并整理交接报告。为了防止模型编造信息，数字和判断依据由程序提供，最终仍由人确认。公开网页提供固定问题演示，不调用付费模型。</p>
 <p class="links"><a href="https://ai-last-mile-assistant.streamlit.app/">服务端演示 ↗</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/10-evidence-closure.md">最新改进与验收</a></p>
 <h2 id="video">真实模型测试实录</h2>
-<p class="footnote">以下是改进前的本地 DeepSeek 录屏，用于保留问题发现和验证证据，并非当前界面。模型曾选错复核顺序，生成缺少依据的判断。</p>
+<p class="footnote">这段视频记录了早期真实 DeepSeek 问答。测试发现模型会选错处理顺序、给出缺少数据支持的判断，因此改进了数据核对和人工确认机制。视频不是当前页面，最新版尚未重新测试真实模型效果。</p>
 <video controls playsinline preload="metadata" poster="review/queue.png" src="review/demo.mp4"></video>
 <p><a href="review/demo.mp4">单独打开视频</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/final-validation.md">原始测试记录</a></p>
+<h2>产品完成了什么？</h2>
+<p>用真实历史配送数据构建了四个模拟场景，分别验证正常优化、总耗时增加、新增配送风险和资料不足的处理流程。最新版通过 111 项程序测试，已实现从发现问题、分析原因到记录最终选择的完整操作。尚未验证企业实际节省的时间或成本。</p>
 <h2>产品设计过程</h2>
-<p class="links"><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/01-product-research.md">问题调研</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/02-product-requirements.md">需求取舍</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/04-prd.md">产品需求与流程</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/05-development.md">实现说明</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/06-acceptance.md">功能验收</a></p>
+<p class="links"><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/01-product-research.md">问题调研</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/02-product-requirements.md">需求规划</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/04-prd.md">产品需求与流程</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/05-development.md">实现说明</a><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/06-acceptance.md">功能测试</a></p>
 <footer>个人非商业学习项目 · <a href="https://registry.opendata.aws/amazon-last-mile-challenges/">Amazon 历史配送数据</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a><br>尚未验证真实运营收益、人工效率或真实用户体验。</footer>
 </main></body></html>

@@ -1,35 +1,54 @@
-# AI配送方案复核助手
+# AI 配送方案复核助手
 
-发车前，配送规划员需要判断新路线是否值得采用。**这个工具帮助规划员发现异常、核对原因、记录最终选择。**
+一个面向配送规划人员的 AI 决策辅助产品。发车前，规划员需要判断新路线是否值得采用。即使开车时间缩短，司机也可能因为提前到达而增加等待，或者错过商家约定的配送时段。
 
-[在线体验](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/) · [产品介绍](https://studing-endless.github.io/ai-last-mile-delivery-assistant/) · [服务端演示](https://ai-last-mile-assistant.streamlit.app/)
+**这个产品帮助规划员发现问题、查明原因，并选择合适的配送方案。**
 
-## 一分钟了解产品
+[立即体验](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/) · [产品介绍](https://studing-endless.github.io/ai-last-mile-delivery-assistant/) · [服务端演示](https://ai-last-mile-assistant.streamlit.app/)
 
-情景 B 的两套方案配送同一批包裹，但新方案**少开 18 分 43 秒，反而晚收工 3 分 44.7 秒**。原因是 BP 站提前到达，额外等待 22 分 27.7 秒。
+## 产品如何解决问题？
 
-1. 从任务列表找到异常。
-2. 查看用时对比、等待站点和时段风险。
-3. 选择方案、填写理由，审核并保存交接报告，再回看或导出。
+以一条历史配送路线为例，两套方案配送同一批包裹。新方案预计少开 18 分 43 秒，却因为提前到达 BP 站、多等了约 22 分 28 秒，导致总耗时反而增加约 3 分 45 秒。
 
-在线演示使用来自 3 条历史路线的 4 个复核情景。C 缺少资料，不能确认方案。所有决定均为模拟操作，不会发车。
+1. **发现问题：** 从任务列表找到预计总耗时增加、可能错过配送时段或缺少资料的任务。
+2. **分析原因：** 对比原方案和新方案，查看具体的等待站点、时间及可能受影响的包裹。
+3. **选择方案：** 根据数据决定是否采用新方案，填写理由，并保存审核后的交接报告。关键资料不足时，系统不允许确认不可靠的方案。
 
-## AI 如何参与
+在上面的例子中，如果目标是缩短总耗时，且没有其他已验证的收益，规划员可以选择保留原方案。
 
-本地 DeepSeek 选择只读工具和分析意图。系统依据当前数据生成事实、条件建议及未知项，不把模型自由生成的事实直接写入报告。人工确认前，AI 不会保存或批准方案。
+## AI 发挥什么作用？
 
-公开网页仅提供固定查询，不调用付费模型；本地可启用实时问答。[真实模型的历史测试](product/final-validation.md) · [最新改进与验收](product/10-evidence-closure.md)
+本地版本接入 DeepSeek，规划员可以直接提问，例如“为什么新方案更晚结束？”“哪些包裹可能赶不上约定时间？”或“帮我整理交接意见”。
 
-## 产品设计与验证
+- AI 理解问题，调用查询工具；系统依据实际数据提供分析、处理建议和报告草稿。
+- 测试中曾发现模型选错处理顺序、给出缺少依据的判断。因此，将数字、风险及建议的依据交由程序核对和生成，不让模型随意编造事实。
+- 最终方案由人确认，AI 不代替用户作决定。
 
-| 阶段 | 材料 |
+公开网页可体验固定问题和操作流程，不调用付费模型；本地配置 DeepSeek 后可自由提问。
+
+## 已完成什么？
+
+基于 3 条真实历史配送路线构建 4 个模拟场景：
+
+| 场景 | 验证内容 |
 |---|---|
-| 发现问题 | [原产品审计](product/00-current-product-audit.md) · [行业与竞品调研](product/01-product-research.md) |
-| 确定需求 | [需求取舍](product/02-product-requirements.md) · [交互原型](product/03-prototype/README.md) · [PRD](product/04-prd.md) |
-| 开发与测试 | [实现说明](product/05-development.md) · [功能验收](product/06-acceptance.md) |
-| 迭代和复盘 | [早期模型测试](product/07-evaluation.md) · [真实测试录屏](https://studing-endless.github.io/ai-last-mile-delivery-assistant/#video) · [最新改进](product/10-evidence-closure.md) |
+| N：正常优化 | 新方案预计更省时，可核对数据后采用 |
+| B：总耗时增加 | 找出等待原因，可保留原方案并记录理由 |
+| R：新增配送风险 | 在模拟调序场景中定位可能错过约定时段的包裹 |
+| C：资料不足 | 提示补充资料，禁止在关键依据不足时确认 |
 
-路线规划和模拟代码用于准备区分两套方案的证据，访客不会实时求解。尚未开展真实用户实验或验证实际物流效率。历史阶段的截图和实录标明所属版本，仅供复盘，不作为当前界面说明。
+完成可交互原型和产品文档，最新版通过 111 项 Python 自动化测试。以上证明模拟复核流程可运行，并非真实企业使用后的效率或成本收益。旧版进行了真实 DeepSeek 问答测试；最新版的改动通过程序测试，但尚未再次测试真实模型效果。
+
+## 产品设计过程
+
+| 阶段 | 做了什么 |
+|---|---|
+| 问题调研 | 比较历史配送数据，参考[同类产品](product/01-product-research.md)，梳理[原有流程的问题](product/00-current-product-audit.md) |
+| 需求和设计 | 确定[优先解决的问题](product/02-product-requirements.md)，完成[交互原型](product/03-prototype/README.md)和[产品需求文档](product/04-prd.md) |
+| 开发与测试 | [实现说明](product/05-development.md) · [功能测试记录](product/06-acceptance.md) |
+| 评估与迭代 | [早期模型测试](product/07-evaluation.md) · [真实问答测试](product/final-validation.md) · [测试录屏](https://studing-endless.github.io/ai-last-mile-delivery-assistant/#video) · [最新改进](product/10-evidence-closure.md) |
+
+本项目使用历史数据模拟，不会实时规划路线或实际派车。尚未开展真实用户访谈、使用效率实验或企业运营验证。历史截图和录屏保留当时的版本和问题，当前界面以在线体验为准。
 
 ## 本地运行
 
