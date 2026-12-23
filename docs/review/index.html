@@ -201,6 +201,106 @@ main,.stack,.detail-grid>*,.queue-layout>*,.trial-panel,#trial-result,.table-wra
 .detail-grid:has(> :only-child){grid-template-columns:minmax(0,1fr)}
 .risk-answer{background:var(--peach);color:#613614}
 .risk-answer h3{color:var(--danger)}
+
+/* Decision-oriented visual system: keep technical details secondary, use larger readable type. */
+body{font-size:17px;line-height:1.65}
+h1{font-size:clamp(29px,3.8vw,42px);letter-spacing:-.025em}
+h2{font-size:clamp(22px,2vw,26px);letter-spacing:-.015em}
+h3{font-size:19px}
+small,.muted,.source,.chart-caption,.stat-footnote{font-size:14px;line-height:1.6}
+.brand{font-size:19px}
+.mode{font-size:13px}
+.rail nav a{font-size:16px}
+.rail-note{font-size:14px}
+.panel{padding:22px;border-radius:15px;box-shadow:0 2px 8px #18362c08}
+.topbar{padding-top:14px;padding-bottom:14px}
+.button,button{min-height:44px;font-size:16px}
+.chips button{font-size:15px;min-height:42px}
+.page-head p{font-size:16px}
+.stat strong{font-size:34px;line-height:1.15}
+.stat span{font-size:15px}
+.stat{min-height:100px}
+.pill{font-size:14px;padding:4px 8px}
+.task-list td,.task-list th,.comparison td,.comparison th,.trial-table td,.trial-table th{font-size:15px;padding-top:12px;padding-bottom:12px}
+.task-list small,.trial-table small,.comparison small{font-size:14px}
+.task-list td:first-child strong{font-size:17px}
+.answer{font-size:16px}
+textarea,input[type="text"],select{font-size:16px}
+.notice strong{font-size:19px}
+.time-legend{font-size:15px}
+.time-row svg{height:32px}
+.time-row small{font-size:16px;color:var(--ink);font-weight:650}
+.queue-overview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin:0 0 22px}
+.dashboard-card{display:grid;align-content:start;gap:12px}
+.dashboard-card .section-head{margin:0}
+.dashboard-card .business-chart{height:28px;border-radius:7px}
+.chart-key{display:flex;flex-wrap:wrap;gap:8px 17px;align-items:center;font-size:15px;color:var(--muted)}
+.chart-key span{display:inline-flex;align-items:center;gap:7px}
+.key-dot{display:inline-block;width:11px;height:11px;flex:none;border-radius:50%}
+.key-0{background:#23795e}.key-1{background:#d88832}.key-2{background:#6b91ac}.key-risk{background:#b84d35}
+.window-key{display:inline-block;width:18px;height:12px;border-radius:3px;background:#bcdcc7}
+.priority-card{background:#fffdf8;border-color:#dfd8c9}
+.priority-title{font-size:22px;line-height:1.3}
+.priority-values{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.priority-values b{font-size:25px}
+.priority-card .button{width:max-content;max-width:100%}
+.risk-text{color:#a4412b;font-weight:700}
+.safe-text{color:#326554}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.kpi-card{display:grid;gap:4px;align-content:center;min-width:0;background:#fff;border:1px solid var(--line);border-left:4px solid #8eaaa0;border-radius:11px;padding:13px 14px;min-height:94px}
+.kpi-card span{font-size:15px;color:var(--muted)}
+.kpi-card strong{font-size:clamp(21px,2.4vw,29px);line-height:1.35;overflow-wrap:anywhere}
+.kpi-card.positive{border-left-color:#32816a}.kpi-card.positive strong{color:var(--green)}
+.kpi-card.negative{border-left-color:#c67536}.kpi-card.negative strong{color:var(--danger)}
+.delta-panel,.position-panel{display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px}
+.delta-axis{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;color:var(--muted);font-size:14px}
+.delta-axis span:first-child{text-align:left}.delta-axis span:last-child{text-align:right}
+.business-chart{display:block;width:100%;height:24px;overflow:visible}
+.delta-row,.position-row{display:grid;grid-template-columns:4em minmax(0,1fr) minmax(88px,auto);gap:10px;align-items:center}
+.delta-row strong,.position-row strong{text-align:right;font-size:15px;white-space:normal}
+.chart-caption{color:var(--muted);margin-top:4px}
+.visual-evidence:not(:empty){margin-bottom:18px}
+.visual-evidence:empty{display:none}
+.risk-visual{display:grid;gap:12px}
+.risk-visual .section-head{margin-bottom:0}
+.window-card{padding:14px;background:#fbfcfa;border:1px solid var(--line);border-radius:10px;display:grid;gap:9px}
+.window-card .section-head{margin:0}
+.window-card .business-chart{height:38px;overflow:visible}
+.window-axis{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px}
+.window-labels{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted)}
+.trial-visual{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#f8faf7}
+.trial-visual .section-head{margin:0}
+.trial-chart-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,1.6fr) minmax(165px,1fr);gap:12px;align-items:center;padding:9px;border-radius:8px;border:1px solid #e3e9e3;background:white}
+.trial-chart-row .business-chart{height:26px}
+.trial-chart-row .trial-row-label{display:grid;gap:2px}
+.trial-chart-row.trial-chart-best{background:#e6f2ea;border-color:#a7c9b3}
+.trial-chart-row .safe-text,.trial-chart-row .risk-text{font-size:15px}
+.trial-chart-row>div:nth-child(2)>strong{display:block;margin-top:3px;font-size:15px;text-align:center}
+.trial-numbers{margin-top:12px}
+.trial-numbers summary{padding:8px 0;color:var(--green);font-size:16px}
+@media(max-width:900px){
+ body{font-size:16px}
+ h1{font-size:32px}h2{font-size:23px}h3{font-size:18px}
+ .panel{padding:15px}
+ .queue-overview{grid-template-columns:minmax(0,1fr);gap:10px}
+ .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .kpi-card{min-height:102px;padding:11px 12px}
+ .kpi-card strong{font-size:23px}
+ .stat{min-height:86px}.stat strong{font-size:29px}.stat span{font-size:14px}
+ .brand{font-size:16px}.mode{font-size:12px}
+ .delta-row,.position-row{grid-template-columns:3.7em minmax(0,1fr);gap:5px 8px}
+ .delta-row strong,.position-row strong{grid-column:2;text-align:left}
+ .trial-chart-row{grid-template-columns:minmax(0,1fr)}
+ .trial-chart-row>.risk-text,.trial-chart-row>.safe-text{border-top:1px solid var(--line);padding-top:5px}
+ .trial-chart-row>div:nth-child(2)>strong{text-align:left}
+ .trial-visual{padding:11px}
+ .window-labels{display:grid;gap:4px}
+ .window-axis{font-size:13px}
+ .task-list td,.task-list th,.comparison td,.comparison th,.trial-table td,.trial-table th{font-size:15px}
+ .task-list td:first-child strong{font-size:17px}
+ .chart-caption,.source,.muted,small{font-size:14px}
+}
+@media(max-width:410px){.mode{font-size:11px}.brand{font-size:15px}.brand-mark{width:32px;height:32px}.kpi-card strong{font-size:20px}}
 </style></head>
 <body>
   <header class="topbar"><a class="brand" href="#queue"><span class="brand-mark" aria-hidden="true">⇄</span><span>AI配送方案复核助手</span></a><span class="mode" id="mode">模拟数据</span></header>
@@ -402,6 +502,76 @@ function bindImport(){
     }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
   });
 }
+const CHART={green:"#23795e",orange:"#d88832",red:"#b84d35",blue:"#6b91ac",gray:"#dce4df",dark:"#163e34",pale:"#e3f1e7"};
+const commonSvg=(aria,inner,h=24)=>`<svg class="business-chart" viewBox="0 0 1000 ${h}" preserveAspectRatio="none" role="img" aria-label="${safe(aria)}">${inner}</svg>`;
+function queueOverview(queue,work,blocked){
+  const completed=queue.completed,all=work.length+blocked.length+completed;
+  let x=0;
+  const statuses=[["可复核",work.length,CHART.green],["待补资料",blocked.length,CHART.orange],["已完成",completed,CHART.blue]];
+  const bar=statuses.map(([label,count,color])=>{const w=1000*count/Math.max(1,all),old=x;x+=w;return `<rect x="${old}" y="0" width="${w}" height="24" fill="${color}"><title>${label} ${count} 项</title></rect>`;}).join("");
+  const priority=work[0];
+  return `<div class="queue-overview"><section class="panel dashboard-card"><div class="section-head"><h2>复核状态分布</h2><small>共 ${all} 项</small></div>
+    ${commonSvg(statuses.map(([n,v])=>n+v+"项").join("；"),bar)}
+    <div class="chart-key">${statuses.map(([name,n],i)=>`<span><i class="key-dot key-${i}"></i>${name} <strong>${n}</strong></span>`).join("")}</div>
+    <small>可复核 + 待补资料 + 已完成 = 全部任务。</small></section>
+    <section class="panel dashboard-card priority-card"><div class="section-head"><h2>下一项优先复核</h2><small>根据工作台排序</small></div>
+    ${priority?`<strong class="priority-title">${safe(taskTitle(priority))}</strong><div class="priority-values">${priority.new_risk>0?`<span class="risk-text"><b>${priority.new_risk}</b> 件新增风险</span>`:"<span>无已知新增风险</span>"}<span>${amount(total(priority))} 总耗时</span></div><a class="button primary" href="#detail/${priority.id}" aria-label="优先复核 ${safe(taskTitle(priority))}">复核此任务 →</a>`:"<p>当前没有可复核任务。</p>"}</section></div>`;
+}
+function metricCards(task){
+  if(task.block_reason)return "";
+  const items=[["行驶时间变化",task.deltas.driving_seconds],["等待时间变化",task.deltas.waiting_seconds],["总耗时变化",task.deltas.total_operation_seconds]];
+  return `<div class="kpi-grid" aria-label="关键指标">${items.map(([label,value])=>`<div class="kpi-card ${value>0?"negative":value<0?"positive":"neutral"}"><span>${label}</span><strong>${value==null?"未提供":value===0?"不变":(value>0?"多 ":"少 ")+duration(value)}</strong></div>`).join("")}
+    <div class="kpi-card ${task.new_risk>0?"negative":"positive"}"><span>新增配送时段风险</span><strong>${task.new_risk==null?"未提供":fmt(task.new_risk)+" 件"}</strong><small>${task.new_risk_stops==null?"站点未提供":"涉及 "+fmt(task.new_risk_stops)+" 站"}</small></div></div>`;
+}
+function deltaBar(value,max,aria){
+  const length=Math.abs(value)/Math.max(1,max)*460;
+  const fill=value<0?CHART.green:CHART.orange;
+  return commonSvg(aria,`<rect x="0" width="1000" height="24" rx="5" fill="#edf1ee"/><rect x="${value<0?500-length:500}" y="3" width="${length}" height="18" rx="4" fill="${fill}"/><line x1="500" x2="500" y1="0" y2="24" stroke="#7b9289" stroke-width="3"/>${value===0?`<circle cx="500" cy="12" r="7" fill="${CHART.blue}"/>`:""}`);
+}
+function changeBreakdown(task){
+  if(task.block_reason)return "";
+  const list=[["行驶",task.deltas.driving_seconds],["服务",task.deltas.planned_service_time_seconds_sum],["等待",task.deltas.waiting_seconds]];
+  if(list.some(([,v])=>!Number.isFinite(v)))return "";
+  const max=Math.max(1,...list.map(([,v])=>Math.abs(v)));
+  return `<div class="delta-panel"><h3>耗时变化来自哪里？</h3><div class="delta-axis"><span>减少</span><span>不变</span><span>增加</span></div>
+    ${list.map(([name,v])=>`<div class="delta-row"><span>${name}</span>${deltaBar(v,max,`${name} ${v===0?"不变":(v<0?"减少":"增加")+duration(v)}`)}<strong class="${v<0?"decrease":v>0?"increase":""}">${v===0?"不变":(v<0?"−":"+")+duration(v)}</strong></div>`).join("")}
+    <p class="chart-caption">三项变化之和 = 总耗时变化 ${total(task)==0?"不变":(total(task)<0?"−":"+")+duration(total(task))}。</p></div>`;
+}
+function stationPosition(task){
+  if(task.block_reason||!task.proof?.historical?.order||!task.proof?.suggested?.order)return "";
+  const stop=task.waiting?.[0]?.stop||task.risk?.[0]?.stop;if(!stop)return "";
+  const original=task.proof.historical.order,suggest=task.proof.suggested.order,totalVisits=original.length-2;
+  const a=original.indexOf(stop),b=suggest.indexOf(stop);
+  if(totalVisits<1||a<1||b<1||a>totalVisits||b>totalVisits)return "";
+  const row=(name,index,color)=>`<div class="position-row"><span>${name}</span>${commonSvg(name+"第"+index+"站（共"+totalVisits+"个配送站点）",`<rect y="9" width="1000" height="6" rx="3" fill="#dce4df"/><rect y="9" width="${1000*(index-1)/Math.max(1,totalVisits-1)}" height="6" rx="3" fill="${color}"/><circle cx="${Math.max(11,Math.min(989,1000*(index-1)/Math.max(1,totalVisits-1)))}" cy="12" r="10" fill="${color}"/>`)}<strong>第 ${index} 站</strong></div>`;
+  return `<div class="position-panel"><div class="section-head"><h3>${safe(stop)} · 访问顺序变化</h3><span class="pill ${a!==b?"warn":""}">${a===b?"顺序不变":b<a?"提前 "+(a-b)+" 站":"后移 "+(b-a)+" 站"}</span></div>${row("原方案",a,CHART.blue)}${row("新方案",b,CHART.green)}<div class="chart-caption">共 ${totalVisits} 个配送站点；仅表示访问顺序，不是地理地图。</div></div>`;
+}
+function riskTimeline(task){
+  if(task.block_reason||!task.risk?.length)return "";
+  const rows=task.risk.slice(0,6);
+  const stamps=rows.flatMap(r=>[...r.window,r.historical_service,r.service].map(Date.parse));
+  if(stamps.some(v=>!Number.isFinite(v)))return "";
+  const lo=Math.min(...stamps),hi=Math.max(...stamps);
+  const point=ms=>35+930*(ms-lo)/Math.max(1,hi-lo);
+  const show=v=>stamp(v,task.date);
+  return `<section class="panel risk-visual"><div class="section-head"><h2>配送时段风险</h2><span class="pill warn">新增 ${task.new_risk} 件</span></div>
+    <p>把原方案和新方案的开始服务时刻放在同一时间轴上，判断是否落在允许时段内。</p>
+    <div class="chart-key"><span><i class="window-key"></i>允许服务时段</span><span><i class="key-dot key-2"></i>原方案</span><span><i class="key-dot key-risk"></i>新方案（超出时段）</span></div>
+    <div class="window-axis"><span>${safe(show(new Date(lo).toISOString()))}</span><span>${safe(show(new Date(hi).toISOString()))}</span></div>
+    ${rows.map(r=>{
+      const a=Date.parse(r.historical_service),b=Date.parse(r.service),start=Date.parse(r.window[0]),end=Date.parse(r.window[1]);
+      const late=b>end,early=b<start,over=late?(b-end)/1000:early?(start-b)/1000:0;
+      const chart=commonSvg(`${r.stop} ${r.package} 允许服务时段 ${show(r.window[0])}至${show(r.window[1])}，原方案${show(r.historical_service)}，新方案${show(r.service)}`,
+       `<rect y="7" width="1000" height="22" rx="5" fill="#eff3f0"/><rect x="${point(start)}" y="4" width="${Math.max(1,point(end)-point(start))}" height="28" rx="4" fill="#bcdcc7"/><line x1="${point(a)}" x2="${point(a)}" y1="2" y2="34" stroke="${CHART.blue}" stroke-width="5"/><circle cx="${point(a)}" cy="12" r="10" fill="${CHART.blue}"/><line x1="${point(b)}" x2="${point(b)}" y1="2" y2="34" stroke="${CHART.red}" stroke-width="5"/><circle cx="${point(b)}" cy="24" r="10" fill="${CHART.red}"/>`,36);
+      return `<article class="window-card"><div class="section-head"><strong>${safe(r.stop)} · ${safe(r.package)}</strong><span class="risk-text">${late?"预计超时 "+duration(over):early?"预计过早 "+duration(over):"需核对"}</span></div>${chart}<div class="window-labels"><span>允许：${safe(show(r.window[0]))} – ${safe(show(r.window[1]))}</span><span>原：${safe(show(r.historical_service))}</span><span>新：${safe(show(r.service))}</span></div></article>`;
+    }).join("")}
+    <p class="chart-caption">${task.risk.length>rows.length?`显示前 ${rows.length} 件，其余见下方具体依据。`:"显示全部已核实新增风险包裹。"} 所有图使用同一时间范围；时刻以 UTC 为准，风险为模拟估计。</p></section>`;
+}
+function trialChart(comparison){
+  const rows=comparison.rows,max=Math.max(1,...rows.map(r=>Math.abs(r.finish_change)));
+  return `<section class="trial-visual" aria-label="返站时刻变化对比"><div class="section-head"><h3>预计返站变化</h3><small>以当前新方案为基准</small></div><div class="delta-axis"><span>提前</span><span>不变</span><span>推迟</span></div>
+    ${rows.map(r=>`<div class="trial-chart-row ${r.label===comparison.earliest_safe?"trial-chart-best":""}"><div class="trial-row-label"><strong>${safe(trialName(r))}</strong><small>等待 ${duration(r.waiting_seconds)}</small></div><div>${deltaBar(r.finish_change, max,trialName(r)+" "+trialDelta(r.finish_change))}<strong class="${r.finish_change>0?"increase":r.finish_change<0?"decrease":""}">${trialDelta(r.finish_change)}</strong></div><span class="${r.new_risk_original||r.new_risk_current?"risk-text":"safe-text"}">新增风险：原 ${r.new_risk_original} · 当前 ${r.new_risk_current} 件</span></div>`).join("")}</section>`;
+}
 function renderQueue() {
   const queue = snapshot.queue;
   const task = id => snapshot.cases.find(item => item.id === id);
@@ -411,7 +581,7 @@ function renderQueue() {
   const selected = work.filter(task => filter === "all" || (filter === "risk" && task.new_risk > 0) || (filter === "time" && total(task) > 0));
   main.innerHTML = `<div class="page-head"><div><h1>复核工作台</h1><p>${snapshot.cases.length} 个情景，${new Set(snapshot.cases.map(t => t.route_id)).size} 条路线${snapshot.mode==="local"?"（含本地导入）":""}。先核对异常，再选择配送方案。</p></div><div class="chips"><button type="button" data-import-jump>${snapshot.mode==="local"?"导入路线":"数据导入说明"}</button><a href="#history">历史决策 →</a></div></div>
     <div class="stats" aria-label="任务概况">${[["待复核（项）", queue.pending], ["已核实新增风险任务（项）", queue.risk], ["待补资料（项）", blocked.length], ["已完成（项）", queue.completed]].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join("")}</div>
-    <p class="stat-footnote">待复核包含待补资料；风险数量仅统计证据已核对的任务。</p><div class="toolbar"><div class="chips" aria-label="按异常筛选">${options.map(([key, name]) => `<button type="button" data-filter="${key}" aria-pressed="${filter === key}">${name}</button>`).join("")}</div><small>耗时变化 = 新方案 − 原方案</small></div>
+    <p class="stat-footnote">待复核包含待补资料；风险数量仅统计证据已核对的任务。</p>${queueOverview(queue,work,blocked)}<div class="toolbar"><div class="chips" aria-label="按异常筛选">${options.map(([key, name]) => `<button type="button" data-filter="${key}" aria-pressed="${filter === key}">${name}</button>`).join("")}</div><small>耗时变化 = 新方案 − 原方案</small></div>
     <div class="queue-layout">${filter !== "blocked" ? `<section class="panel"><div class="section-head"><h2>可复核任务</h2><small>先处理已核实的新增风险</small></div>${queueTable(selected, "暂无匹配任务。")}</section>` : ""}
     ${filter === "all" || filter === "blocked" ? `<section class="panel blocked-section"><div class="section-head"><h2>待补资料任务</h2><small>资料不全，暂不能确认新方案</small></div>${queueTable(blocked, "当前没有待补资料任务。")}</section>` : ""}</div>${importPanel()}`;
   bindImport();
@@ -498,7 +668,9 @@ function showTrialResult(task,question,result,output) {
     const comparison=result.comparison;
     const box=document.createElement("div");box.className="table-wrap trial-wrap";
     box.innerHTML=`<table class="trial-table" aria-label="试算结果对比"><thead><tr><th>方案</th><th>等待时间</th><th>总耗时</th><th>预计返站（UTC）</th><th>较当前新方案</th><th>新增风险（件）</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr class="${row.label===comparison.earliest_safe?"trial-best":""}"><td data-label="方案"><strong>${safe(trialName(row))}</strong>${row.label===comparison.earliest_safe?'<small class="best-label">符合条件且最早返站</small>':""}</td><td data-label="等待时间">${duration(row.waiting_seconds)}</td><td data-label="总耗时">${duration(row.total_operation_seconds)}</td><td data-label="预计返站">${stamp(row.finish_utc,task.date)}</td><td data-label="较当前新方案">${trialDelta(row.finish_change)}</td><td data-label="新增风险（件）"><span class="${row.new_risk_original||row.new_risk_current?"increase":""}">相对原 ${fmt(row.new_risk_original)} · 相对当前 ${fmt(row.new_risk_current)}</span></td></tr>`).join("")}</tbody></table>`;
-    output.append(box);
+    const chart=document.createElement("div");chart.className="trial-chart-host";chart.innerHTML=trialChart(comparison);output.append(chart);
+    const details=document.createElement("details");details.className="trial-numbers";details.open=!window.matchMedia||!window.matchMedia("(max-width: 900px)").matches;
+    const tableSummary=document.createElement("summary");tableSummary.textContent="完整数值对比";details.append(tableSummary,box);output.append(details);
     const selection=document.createElement("div");selection.className="trial-actions";
     const label=document.createElement("label");label.htmlFor="trial-candidate";label.textContent="待复核候选";selection.append(label);
     const selector=document.createElement("select");selector.setAttribute("aria-label","选择待复核候选");selector.id="trial-candidate";
@@ -595,7 +767,7 @@ function timeline(task) {
   };
   const gap=task.waiting?.[0];
   return `<section class="panel time-visual"><h2>用时对比</h2><div class="time-legend"><span><i class="legend-mark drive"></i>行驶</span><span><i class="legend-mark service"></i>服务</span><span><i class="legend-mark wait"></i>等待</span></div>${row("historical")}${row("suggested")}
-    <p class="source">两条用时条采用同一比例尺。</p>
+    <p class="source">两条用时条采用同一比例尺。</p>${changeBreakdown(task)}
     ${gap ? `<div class="wait-flow"><strong>${safe(gap.stop)} 站</strong><span>预计到达<br>${stamp(gap.arrival,task.date)}</span><span class="waiting-chip">等待 ${duration(gap.suggested)} →</span><span>开始服务<br>${stamp(gap.service,task.date)}</span></div>` : ''}</section>`;
 }
 function downloadJSON(data, name) {
@@ -634,7 +806,8 @@ function renderDetail(task, archived = false) {
   main.innerHTML = `<a class="crumb" href="#queue">← 复核工作台</a><div class="page-head"><div><h1>${safe(taskTitle(task))}</h1>
     <p>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站 · ${fmt(task.packages)} 包裹 · ${sourceLabel}</p></div>
     <div class="action-row">${trial?'<button type="button" data-trial-jump>调整试算</button>':""}${record || archived ? `<a href="#history" class="button primary">查看本次决定 →</a>` : `<a href="#decision/${task.id}" class="button${task.block_reason ? "" : " primary"}">${task.block_reason && !task.valid.historical ? "查看选择限制" : "选择方案"} →</a>`}</div></div>
-    <div class="detail-grid"><div class="stack">${alerts(task)}${task.block_reason?"":timeline(task)}${task.block_reason&&!archived?supplement(task):""}</div>${archived?"":assistant(task)}</div>
+    ${metricCards(task)}<div class="detail-grid"><div class="stack">${alerts(task)}${task.block_reason?"":timeline(task)}${task.block_reason&&!archived?supplement(task):""}</div>${archived?"":assistant(task)}</div>
+    <div class="stack visual-evidence">${task.block_reason?"":riskTimeline(task)}${task.block_reason?"":stationPosition(task)&&`<section class="panel">${stationPosition(task)}</section>`}</div>
     ${trial}<div class="stack evidence-stack"><section class="panel ${task.block_reason?"unverified":""}"><div class="section-head"><h2>${task.block_reason?"旧汇总数据（待核实）":"用时与风险明细"}</h2><small>差值 = 新方案 − 原方案</small></div><div class="table-wrap">
     <table class="comparison"><thead><tr><th scope="col">指标</th><th scope="col">原方案</th><th scope="col">新方案</th><th scope="col">差值</th></tr></thead><tbody>
     ${fields.map(([key, label]) => `<tr><td>${label}</td><td>${metric(task.historical[key], key)}</td><td>${metric(task.suggested[key], key)}</td><td>${metricChange(delta(task.historical[key], task.suggested[key]), key)}</td></tr>`).join("")}

@@ -1,0 +1,40 @@
+name: One-time visual decision workbench regression
+on:
+  push:
+    branches:
+      - 'validation/visual-workbench-20261223'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies and Chinese fonts
+        run: |
+          python -m pip install -r requirements.txt playwright==1.66.1
+          google-chrome --version
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          fc-match 'Noto Sans CJK SC'
+      - name: Offline regression checks
+        run: |
+          python -m unittest discover -s tests
+          node tests/test_session_adapter.js
+          npm install --prefix "$RUNNER_TEMP/js" jsdom@26.1.0 --no-audit --no-fund
+          NODE_PATH="$RUNNER_TEMP/js/node_modules" node tests/test_workbench_dom.js
+      - name: Validate charts and responsive layout in real Chrome
+        run: python validation/check_ui_responsive.py --out "$RUNNER_TEMP/visual-preview"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-workbench-preview
+          path: ${{ runner.temp }}/visual-preview
+          if-no-files-found: ignore
+          retention-days: 3

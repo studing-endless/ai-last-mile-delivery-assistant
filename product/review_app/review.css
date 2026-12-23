@@ -94,3 +94,103 @@ main,.stack,.detail-grid>*,.queue-layout>*,.trial-panel,#trial-result,.table-wra
 .detail-grid:has(> :only-child){grid-template-columns:minmax(0,1fr)}
 .risk-answer{background:var(--peach);color:#613614}
 .risk-answer h3{color:var(--danger)}
+
+/* Decision-oriented visual system: keep technical details secondary, use larger readable type. */
+body{font-size:17px;line-height:1.65}
+h1{font-size:clamp(29px,3.8vw,42px);letter-spacing:-.025em}
+h2{font-size:clamp(22px,2vw,26px);letter-spacing:-.015em}
+h3{font-size:19px}
+small,.muted,.source,.chart-caption,.stat-footnote{font-size:14px;line-height:1.6}
+.brand{font-size:19px}
+.mode{font-size:13px}
+.rail nav a{font-size:16px}
+.rail-note{font-size:14px}
+.panel{padding:22px;border-radius:15px;box-shadow:0 2px 8px #18362c08}
+.topbar{padding-top:14px;padding-bottom:14px}
+.button,button{min-height:44px;font-size:16px}
+.chips button{font-size:15px;min-height:42px}
+.page-head p{font-size:16px}
+.stat strong{font-size:34px;line-height:1.15}
+.stat span{font-size:15px}
+.stat{min-height:100px}
+.pill{font-size:14px;padding:4px 8px}
+.task-list td,.task-list th,.comparison td,.comparison th,.trial-table td,.trial-table th{font-size:15px;padding-top:12px;padding-bottom:12px}
+.task-list small,.trial-table small,.comparison small{font-size:14px}
+.task-list td:first-child strong{font-size:17px}
+.answer{font-size:16px}
+textarea,input[type="text"],select{font-size:16px}
+.notice strong{font-size:19px}
+.time-legend{font-size:15px}
+.time-row svg{height:32px}
+.time-row small{font-size:16px;color:var(--ink);font-weight:650}
+.queue-overview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin:0 0 22px}
+.dashboard-card{display:grid;align-content:start;gap:12px}
+.dashboard-card .section-head{margin:0}
+.dashboard-card .business-chart{height:28px;border-radius:7px}
+.chart-key{display:flex;flex-wrap:wrap;gap:8px 17px;align-items:center;font-size:15px;color:var(--muted)}
+.chart-key span{display:inline-flex;align-items:center;gap:7px}
+.key-dot{display:inline-block;width:11px;height:11px;flex:none;border-radius:50%}
+.key-0{background:#23795e}.key-1{background:#d88832}.key-2{background:#6b91ac}.key-risk{background:#b84d35}
+.window-key{display:inline-block;width:18px;height:12px;border-radius:3px;background:#bcdcc7}
+.priority-card{background:#fffdf8;border-color:#dfd8c9}
+.priority-title{font-size:22px;line-height:1.3}
+.priority-values{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.priority-values b{font-size:25px}
+.priority-card .button{width:max-content;max-width:100%}
+.risk-text{color:#a4412b;font-weight:700}
+.safe-text{color:#326554}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.kpi-card{display:grid;gap:4px;align-content:center;min-width:0;background:#fff;border:1px solid var(--line);border-left:4px solid #8eaaa0;border-radius:11px;padding:13px 14px;min-height:94px}
+.kpi-card span{font-size:15px;color:var(--muted)}
+.kpi-card strong{font-size:clamp(21px,2.4vw,29px);line-height:1.35;overflow-wrap:anywhere}
+.kpi-card.positive{border-left-color:#32816a}.kpi-card.positive strong{color:var(--green)}
+.kpi-card.negative{border-left-color:#c67536}.kpi-card.negative strong{color:var(--danger)}
+.delta-panel,.position-panel{display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px}
+.delta-axis{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;color:var(--muted);font-size:14px}
+.delta-axis span:first-child{text-align:left}.delta-axis span:last-child{text-align:right}
+.business-chart{display:block;width:100%;height:24px;overflow:visible}
+.delta-row,.position-row{display:grid;grid-template-columns:4em minmax(0,1fr) minmax(88px,auto);gap:10px;align-items:center}
+.delta-row strong,.position-row strong{text-align:right;font-size:15px;white-space:normal}
+.chart-caption{color:var(--muted);margin-top:4px}
+.visual-evidence:not(:empty){margin-bottom:18px}
+.visual-evidence:empty{display:none}
+.risk-visual{display:grid;gap:12px}
+.risk-visual .section-head{margin-bottom:0}
+.window-card{padding:14px;background:#fbfcfa;border:1px solid var(--line);border-radius:10px;display:grid;gap:9px}
+.window-card .section-head{margin:0}
+.window-card .business-chart{height:38px;overflow:visible}
+.window-axis{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px}
+.window-labels{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted)}
+.trial-visual{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#f8faf7}
+.trial-visual .section-head{margin:0}
+.trial-chart-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,1.6fr) minmax(165px,1fr);gap:12px;align-items:center;padding:9px;border-radius:8px;border:1px solid #e3e9e3;background:white}
+.trial-chart-row .business-chart{height:26px}
+.trial-chart-row .trial-row-label{display:grid;gap:2px}
+.trial-chart-row.trial-chart-best{background:#e6f2ea;border-color:#a7c9b3}
+.trial-chart-row .safe-text,.trial-chart-row .risk-text{font-size:15px}
+.trial-chart-row>div:nth-child(2)>strong{display:block;margin-top:3px;font-size:15px;text-align:center}
+.trial-numbers{margin-top:12px}
+.trial-numbers summary{padding:8px 0;color:var(--green);font-size:16px}
+@media(max-width:900px){
+ body{font-size:16px}
+ h1{font-size:32px}h2{font-size:23px}h3{font-size:18px}
+ .panel{padding:15px}
+ .queue-overview{grid-template-columns:minmax(0,1fr);gap:10px}
+ .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .kpi-card{min-height:102px;padding:11px 12px}
+ .kpi-card strong{font-size:23px}
+ .stat{min-height:86px}.stat strong{font-size:29px}.stat span{font-size:14px}
+ .brand{font-size:16px}.mode{font-size:12px}
+ .delta-row,.position-row{grid-template-columns:3.7em minmax(0,1fr);gap:5px 8px}
+ .delta-row strong,.position-row strong{grid-column:2;text-align:left}
+ .trial-chart-row{grid-template-columns:minmax(0,1fr)}
+ .trial-chart-row>.risk-text,.trial-chart-row>.safe-text{border-top:1px solid var(--line);padding-top:5px}
+ .trial-chart-row>div:nth-child(2)>strong{text-align:left}
+ .trial-visual{padding:11px}
+ .window-labels{display:grid;gap:4px}
+ .window-axis{font-size:13px}
+ .task-list td,.task-list th,.comparison td,.comparison th,.trial-table td,.trial-table th{font-size:15px}
+ .task-list td:first-child strong{font-size:17px}
+ .chart-caption,.source,.muted,small{font-size:14px}
+}
+@media(max-width:410px){.mode{font-size:11px}.brand{font-size:15px}.brand-mark{width:32px;height:32px}.kpi-card strong{font-size:20px}}
