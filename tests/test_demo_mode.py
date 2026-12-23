@@ -52,6 +52,7 @@ class DemoModeTests(unittest.TestCase):
 
     def test_v3_build_uses_the_published_snapshot_and_assets(self):
         page = demo_embed.build_document()
+        self.assertNotIn("./review/", page)
         data = re.search(r'<script id="portfolio-data" type="application/json">(.*?)</script>', page)
         self.assertIsNotNone(data)
         self.assertEqual(json.loads(data[1]), json.loads((demo_embed.DOCS / "assets/data/portfolio.json").read_bytes()))

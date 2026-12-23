@@ -1,0 +1,34 @@
+/* Offline adapter. Only the choice and visitor's reason live in session storage. */
+window.reviewSession = (url, input) => {
+  const {cases, queue, historical_ai, dataset_version} = publicReview;
+  const key = "review:" + dataset_version;
+  let decisions;
+  try {
+    decisions = JSON.parse(sessionStorage.getItem(key) || "[]");
+    if (!Array.isArray(decisions)) throw Error();
+  } catch {
+    if (input) throw Error("无法写入浏览器会话。请允许会话存储后重试。");
+    decisions = [];
+  }
+  const matches = (task, d) => d?.revision === task.revision && ["historical","suggested"].includes(d.side)
+    && task.valid[d.side] && typeof d.reason === "string" && d.reason.trim() && d.reason.length <= 500;
+  if (url === "/api/decisions") {
+    const task = cases.find(t => t.id === input.task);
+    if (!task || !matches(task,input) || decisions.some(d => d.revision === task.revision))
+      throw Error("此版本已确认或不可选择，请刷新并核对。");
+    decisions.push({revision:task.revision,side:input.side,reason:input.reason,at:new Date().toISOString()});
+    try { sessionStorage.setItem(key,JSON.stringify(decisions)); }
+    catch { throw Error("未保存。请检查浏览器会话存储权限。"); }
+    return;
+  }
+  if (url !== "/api/state") throw Error("仅支持快照复核。");
+  const records = [];
+  for (const task of cases) {
+    const d = decisions.find(item => matches(task,item) && typeof item.at === "string");
+    if (d) records.push({...d,task_id:task.id,version:task.version,evidence:task});
+  }
+  const pending = id => !records.some(r => r.task_id === id);
+  const action = queue.action.filter(pending), blocked = queue.blocked.filter(pending);
+  return {cases,records,historical_ai,mode:"demo",queue:{action,blocked,completed:records.length,
+    pending:action.length+blocked.length,risk:cases.filter(t => action.includes(t.id) && t.new_risk>0).length}};
+};

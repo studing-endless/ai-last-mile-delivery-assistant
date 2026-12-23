@@ -1,6 +1,43 @@
-# AI末端配送规划与运营决策助手
+# AI配送方案复核助手
 
-**AI Last-Mile Delivery Planning Assistant**
+**少开 18 分 43 秒，为什么反而晚结束 3 分 44.7 秒？** 发车前，配送规划员要判断新方案是否值得采用。打开 B，查看时间差，再查到 BP 站多等了 22 分 27.7 秒。你可以保留历史方案，写下取舍并导出决定。
+
+**[立即体验复核工作台](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)** · [产品官网](https://studing-endless.github.io/ai-last-mile-delivery-assistant/) · [Streamlit 只读展示](https://ai-last-mile-assistant.streamlit.app/) · [页面改进与回放结果](product/09-review.md)
+
+无需登录或安装。试着打开 B → 查看主要等待站点 → 选择方案并说明理由 → 回看并导出。决定只保留在当前浏览器会话，不触发发车。请勿输入私人信息。
+
+[![四个复核情景来自三条历史路线](product/09-assets/queue.png)](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)
+
+**看证据，再决定。** 4 个情景来自 3 条路线。N 和 B 用同一条历史路线比较不同建议。R 有调序后的风险明细，C 只有汇总，不能凭理由绕过限制。所有决定仅用于模拟。
+
+**AI 帮忙查，规划员做决定。** 本地助手能从当前任务查询等待和窗口证据。首次 14 轮真实问答有 12 轮选对主工具与来源。一次模型虚构凭证被挡住，另一次用户问包裹却只看到队列。修复后回放能呈现正确来源，尚待新题和体验者验证。网页只提供固定查询和标注过的历史问答。
+
+## 从发现问题到验证方案
+
+| 关键问题 | 实践与证据 |
+|---|---|
+| 为什么要重做？ | [审计](product/00-current-product-audit.md)发现 11 次规划都属于同一条路线，驳回也没有说明最终选了什么。[行业调研](product/01-product-research.md)帮助确定发车前复核的边界。 |
+| 怎么让人做出决定？ | [需求取舍](product/02-product-requirements.md) → [原型](product/03-prototype/README.md) → [产品需求文档](product/04-prd.md) → [实现](product/05-development.md)。先找异常，再查原因，最后由人确认。 |
+| AI 可靠吗？ | [测试](product/06-acceptance.md)发现已查到证据却没有给出回答。[独立评估](product/07-evaluation.md)保留失败。混合查询修复后，原响应的工具与来源检查从首次 12/14 到离线回放 14/14，不能据此推断新问题准确率。 |
+| 还缺什么验证？ | [迭代复盘](product/08-release.md) · [新题](product/09-holdout.md) · [体验任务](product/09-usability.md)。尚未完成真实用户测试，未验证人工复核效率。 |
+
+## 本地运行复核助手
+
+公开工作台用固定快照和浏览器会话。下方命令可运行 Python 会话版；如需服务端校验、长期留存和真实模型查询，请使用本地持久版。
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -B review_app.py --mode demo --port 8771
+```
+
+打开 [本机演示](http://127.0.0.1:8771/)，选择 B 查看等待来源，选择保留历史方案、填写理由并确认，再从历史决策导出 JSON。尝试 R 可核对调序回放的 4 个风险包裹。C 只有 2 个新增风险的历史汇总，无法核对明细，不能提交。N 展示无新增风险的改善方案。
+
+- **会话演示** 只保留本次体验决定。快捷检索读取快照，历史 GLM 示例单独标识，不发送模型请求。
+- **本地持久版** 运行 `.\.venv\Scripts\python.exe -B review_app.py --port 8770`，打开 [本地工作台](http://127.0.0.1:8770/)。决策保存到独立 SQLite。可按 [.env.example](.env.example) 配置 DeepSeek 或 GLM，密钥仅放在本地 .env。真实提问可能收费。模型只能选取只读证据，人工决定由服务端验证并按版本保存一次。
+- **如何核对结果** [P7 首次独立评估](product/07-evaluation.md) 中，14 轮真实问答均调到了必要工具，12 轮主工具与来源匹配。一次模型虚构凭证被应用挡住，另一次缺证查询只展示了队列。该评估未测量人员效率。以下 12 条历史路线的指标均属离线模拟。
+
+## 原路线规划系统与在线作品集
 
 1. **[产品官网 · 静态交互作品集](https://studing-endless.github.io/ai-last-mile-delivery-assistant/)** 在 GitHub Pages 展示真实离线案例、AI 历史证据和评估结果。
 2. **[Streamlit 在线只读工作台](https://ai-last-mile-assistant.streamlit.app/)** 提供工作台界面，可查看已保存的配送方案和公开验收资料。
@@ -24,7 +61,7 @@ py -3.13 -m venv .venv
 
 打开 [本机演示页面](http://127.0.0.1:8501)。如果项目目录已有全部四个 Amazon 原始输入文件，入口会打开本地完整系统。要单独体验只读界面，可在新的仓库副本中启动。
 
-## 核心功能
+## 核心功能（原 Streamlit 系统）
 
 - **配送任务加载**。按 Amazon Route ID 读取路线、站点、历史顺序、包裹和有向行驶时间。交通矩阵按任务流式提取。
 - **路线规划与对比**。OR-Tools 在 20 秒搜索预算内给出单车闭环建议。界面并排展示行驶、服务、等待和总作业时间，并突出总作业时间或窗口风险增加。
@@ -110,7 +147,7 @@ aws s3 sync $datasetPrefix data/raw/ --no-sign-request --region us-west-2 --excl
 
 打开 `http://127.0.0.1:8501`。在「当前规划」保留默认路线 `RouteID_00143bdd-0a6b-49ec-bb35-36593d303e77`，点击「加载配送任务」和「生成建议路线」。首次读取可能需要等待。生成的快照会保存到 `outputs/planning_runs.sqlite3`，随后可在「历史规划记录」中审核或导出。完整演示步骤见 [演示说明](docs/demo.md)。
 
-## AI Tool Calling 流程
+## AI Tool Calling 流程（原 GLM 工作台）
 
 1. 在历史规划记录中选择一个运行，或在问题中给出明确的 `run_id`。查询路线列表时使用 Amazon Route ID。
 2. GLM 按问题选择 `list_planning_runs`、`get_planning_run` 或 `compare_planning_run`。应用校验工具名与参数，在本机只读查询 SQLite，再把工具结果反馈给模型。

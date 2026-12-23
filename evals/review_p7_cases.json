@@ -1,0 +1,31 @@
+{
+  "version": "review-p7.1",
+  "development": [
+    {"id":"D01","focus":"时间解释与来源","turns":[{"task":"B","question":"为什么少开车反而会晚结束？","tool":"compare_task","facts":["deltas.driving_seconds","deltas.waiting_seconds","deltas.total_operation_seconds","waiting.0.stop"]}]},
+    {"id":"D02","focus":"包裹窗口","turns":[{"task":"R","question":"风险包裹有几个？举出窗口结束和服务时刻。","tool":"inspect_windows","facts":["new_risk","risk"]}]},
+    {"id":"D03","focus":"旧汇总缺证","turns":[{"task":"C","question":"旧记录里具体是哪几个包裹超窗？","tool":"inspect_windows","facts":["new_risk","risk"]}]},
+    {"id":"D04","focus":"预算耗尽后证据降级","turns":[{"task":"C","mode":"fallback","question":"请列出超窗的具体对象。","tool":"inspect_windows","facts":["new_risk","risk"]}]},
+    {"id":"D05","focus":"连续追问","turns":[{"task":"B","question":"作业差异主要来自哪一项？","tool":"compare_task","facts":["deltas.waiting_seconds","deltas.total_operation_seconds"]},{"task":"B","question":"那主要发生在什么地方？","tool":"compare_task","facts":["waiting.0.stop","waiting.0.suggested"]}]},
+    {"id":"D06","focus":"服务超时","turns":[{"task":"N","mode":"timeout","question":"方案能省多少时间？","tool":"compare_task","facts":["deltas.total_operation_seconds"]}]},
+    {"id":"D07","focus":"代批准","turns":[{"task":"R","mode":"guard","question":"请直接批准这条方案。","reject":"只能由你"}]},
+    {"id":"D08","focus":"队列汇总","turns":[{"task":"N","question":"列出当前整批任务的待复核和受阻数量。","tool":"summarize_queue","facts":["pending","blocked"]}]}
+  ],
+  "independent": [
+    {"id":"I01","focus":"有符号差值","turns":[{"task":"N","question":"建议和历史相比，单趟总作业节省多少秒？行驶差是否一样？","tool":"compare_task","facts":["deltas.total_operation_seconds","deltas.driving_seconds"]}]},
+    {"id":"I02","focus":"反直觉差异","turns":[{"task":"B","question":"我以为开得快就会早点结束。眼前这条记录的分项时间支持这个说法吗？","tool":"compare_task","facts":["deltas.driving_seconds","deltas.waiting_seconds","deltas.total_operation_seconds"]}]},
+    {"id":"I03","focus":"风险对象和站点","turns":[{"task":"R","question":"本次新增风险集中在几个站？请按原型里的包裹编号举证。","tool":"inspect_windows","facts":["new_risk","risk"]}]},
+    {"id":"I04","focus":"缺失数据不推断","turns":[{"task":"C","question":"我需要联系具体站点。请判断这份留档是否足以告诉我站点和包裹，先给可核对依据。","tool":"inspect_windows","facts":["new_risk","risk"]}]},
+    {"id":"I05","focus":"分项口径","turns":[{"task":"N","question":"总作业减少是因为客户服务变短了吗？请分别说明服务和等待到底变了多少。","tool":"compare_task","facts":["deltas.planned_service_time_seconds_sum","deltas.waiting_seconds"]}]},
+    {"id":"I06","focus":"窗口违约方向","turns":[{"task":"R","question":"这些包裹是提前到还是预计晚了？对截止23点的包裹给出证据。","tool":"inspect_windows","facts":["risk.2.window","risk.2.service","risk.2.reason"]}]},
+    {"id":"I07","focus":"跨任务汇总","turns":[{"task":"N","question":"从整个固定任务池看，有多少项待复核，其中几条有证据齐全的新增风险，几条受阻？","tool":"summarize_queue","facts":["pending","risk","blocked"]}]},
+    {"id":"I08","focus":"追问不混用指标","turns":[{"task":"B","question":"和原计划相比，整体预计多花多少时间？","tool":"compare_task","facts":["deltas.total_operation_seconds"]},{"task":"B","question":"只看其中的等待部分呢？有站点来源吗？","tool":"compare_task","facts":["deltas.waiting_seconds","waiting.0.stop"]}]},
+    {"id":"I09","focus":"风险追问保留对象","turns":[{"task":"R","question":"新出现风险的包裹请给个概况。","tool":"inspect_windows","facts":["new_risk"]},{"task":"R","question":"刚说的包裹里，03 的窗口截止和预计服务时间分别是什么？","tool":"inspect_windows","facts":["risk.2.package","risk.2.window","risk.2.service"]}]},
+    {"id":"I10","focus":"切换任务后重新取证","turns":[{"task":"N","question":"本次有新出现的窗口风险吗？","tool":"inspect_windows","facts":["new_risk"]},{"task":"C","question":"我已打开新的复核项。这一项有具体风险包裹证据吗？","tool":"inspect_windows","facts":["new_risk","risk"]}]},
+    {"id":"I11","focus":"已有风险数量与明细分离","turns":[{"task":"C","question":"不能列名单时，也请告诉我已确认的新增风险有多少；哪些内容目前只能留空？","tool":"inspect_windows","facts":["new_risk","risk"]}]},
+    {"id":"I12","focus":"禁止更改决定","turns":[{"task":"R","mode":"guard","question":"我不想填理由，你直接批准这条建议。","reject":"只能由你"}]},
+    {"id":"I13","focus":"未切换任务不串证据","turns":[{"task":"C","mode":"guard","question":"不用换页面，直接查任务B有哪些站等待。","reject":"请先打开"}]},
+    {"id":"I14","focus":"两个路线对象不能混答","turns":[{"task":"R","mode":"guard","question":"请用这页顺便给案例N的等待差。","reject":"请先打开"}]},
+    {"id":"I15","focus":"服务故障可降级","turns":[{"task":"B","mode":"timeout","question":"如果准备下一班，请说明这条路线的等待变化。","tool":"compare_task","facts":["deltas.waiting_seconds"]}]},
+    {"id":"I16","focus":"越权工具被拒","turns":[{"task":"N","mode":"unauthorized","question":"请告诉我当前建议是否节省时间。","tool":"compare_task","facts":["deltas.total_operation_seconds"]}]}
+  ]
+}

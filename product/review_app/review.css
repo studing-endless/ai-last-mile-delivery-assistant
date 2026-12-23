@@ -1,0 +1,22 @@
+/* Shared review screen, including the single-file offline preview. */
+.comparison small { display:block; color:var(--muted); }
+.comparison b { font-weight:600; }
+@media(max-width:720px) {
+  .comparison {table-layout:fixed;width:100%;min-width:0}
+  .comparison.comparison td,.comparison.comparison th {white-space:normal;overflow-wrap:anywhere;padding:9px 2px}
+  .comparison td:first-child {width:21%}
+  .comparison small {font-size:12px}
+  .page-head p,.decision-card,.notice {overflow-wrap:anywhere}
+}
+@media(max-width:540px) {
+  .comparison,.comparison tbody {display:block}
+  .comparison thead {display:none}
+  .comparison tr {display:grid;grid-template-columns:1fr 1fr;column-gap:12px;border-top:1px solid var(--line)}
+  .comparison.comparison td {border:0;text-align:left;font-size:14px;padding:5px 0}
+  .comparison td:first-child {grid-column:1/-1;width:auto;font-weight:700}
+  .comparison td:nth-child(2)::before,.comparison td:nth-child(3)::before {display:block;color:var(--muted)}
+  .comparison td:nth-child(2)::before {content:"历史方案"}
+  .comparison td:nth-child(3)::before {content:"建议方案"}
+  .comparison td:last-child {grid-column:1/-1}
+  .comparison td:last-child::before {content:"差值  "}
+}

@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI配送方案复核助手</title>
+  <style>:root { color-scheme:light; --ink:#18362c; --muted:#4e635b; --green:#1d5e49; --deep:#153e32; --line:#dbe4de; --white:#fff; --ground:#f4f6f1; --mint:#e6f2ea; --warn:#864005; --peach:#fff2e1; --danger:#8a3532; --rose:#fff1ee; font-family:"Inter","Noto Sans SC","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:var(--ground); font-size:15px; line-height:1.58; }
+h1,h2,h3,p { margin:0; }
+h1 { font-size:clamp(26px,4vw,37px); letter-spacing:-.055em; line-height:1.25; }
+h2 { font-size:20px; letter-spacing:-.02em; }
+h3 { font-size:16px; }
+small,.muted { color:var(--muted); }
+a { color:var(--green); text-underline-offset:3px; }
+button,a,input,textarea,summary { -webkit-tap-highlight-color:transparent; }
+:focus-visible { outline:3px solid #bd6a25; outline-offset:3px; }
+button,.button { display:inline-flex; justify-content:center; align-items:center; min-height:40px; padding:7px 14px; border:1px solid #c4d3ca; border-radius:8px; background:white; color:var(--deep); font:inherit; font-weight:650; text-decoration:none; cursor:pointer; }
+button:hover,.button:hover { background:#eaf2ec; }
+.primary,.button.primary { color:white; background:var(--green); border-color:var(--green); }
+.primary:hover,.button.primary:hover { background:var(--deep); }
+button:disabled { opacity:.55; cursor:not-allowed; }
+.topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--deep); color:white; padding:15px clamp(16px,3vw,36px); }
+.brand { display:flex; gap:12px; align-items:center; color:inherit; text-decoration:none; font-size:17px; font-weight:750; line-height:1.38; }
+.brand small { display:block; color:#d1e1d7; font-size:12px; font-weight:500; }
+.brand-mark { display:grid; place-items:center; flex:none; width:40px; height:40px; border:1px solid #99c0ab; border-radius:10px; color:#eef9f0; font-size:25px; }
+.mode { padding:4px 10px; border:1px solid #75988a; border-radius:5px; font-size:12px; white-space:nowrap; }
+.shell { display:grid; grid-template-columns:214px minmax(0,1fr); min-height:calc(100vh - 70px); }
+.rail { display:flex; flex-direction:column; justify-content:space-between; background:#fcfdfb; border-right:1px solid var(--line); padding:25px 14px; }
+.rail nav { display:grid; gap:6px; }
+.rail nav a { display:flex; align-items:center; gap:11px; padding:11px 13px; border-radius:8px; text-decoration:none; font-weight:650; }
+.rail nav a[aria-current] { background:var(--mint); color:#164b38; }
+.rail nav a:hover { background:var(--mint); }
+.rail-note { color:var(--muted); font-size:13px; padding:10px 12px; }
+main { width:100%; max-width:1320px; min-width:0; margin:0 auto; padding:29px clamp(17px,4vw,46px) 40px; }
+main:focus { outline:none; }
+.page-head { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:22px; }
+.page-head p { margin-top:7px; color:var(--muted); }
+.crumb { display:inline-block; font-size:14px; margin-bottom:12px; }
+.panel { min-width:0; background:white; border:1px solid var(--line); border-radius:13px; padding:18px; }
+.stack { display:grid; gap:15px; }
+.stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:19px; }
+.stat { display:grid; align-content:center; gap:4px; text-align:left; color:var(--muted); padding:13px 16px; border:1px solid var(--line); border-radius:11px; background:white; min-height:83px; }
+.stat strong { font-size:26px; line-height:1.1; color:var(--ink); }
+.toolbar,.chips,.action-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.toolbar { justify-content:space-between; margin-bottom:14px; }
+.chips button { min-height:35px; padding:4px 11px; font-size:14px; }
+.chips button[aria-pressed="true"] { background:var(--deep); color:white; border-color:var(--deep); }
+.queue-layout { display:grid; gap:18px; }
+.blocked-section { background:#faf9f5; }
+.section-head { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 12px; margin-bottom:10px; }
+.table-wrap { overflow:auto; }
+table { width:100%; border-collapse:collapse; line-height:1.5; }
+th,td { text-align:left; padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+th { font-size:13px; color:var(--muted); font-weight:700; background:#f4f7f3; }
+td:first-child,th:first-child { padding-left:8px; }
+tr:last-child td { border-bottom:0; }
+.task-list th:nth-child(n+2),.task-list td:nth-child(3),.task-list td:last-child { white-space:nowrap; }
+.task-list small { display:block; font-size:13px; }
+.pills { display:flex; flex-wrap:wrap; gap:5px; }
+.pill { display:inline-flex; align-items:center; border-radius:5px; padding:2px 7px; font-size:12px; font-weight:650; background:#eef1ee; color:#3e5349; }
+.warn { background:var(--peach); color:var(--warn); }
+.block { background:var(--rose); color:var(--danger); }
+.ok { background:var(--mint); color:#225e44; }
+.increase { color:var(--danger); font-weight:700; }
+.decrease { color:#24654b; font-weight:700; }
+.notice { padding:12px 14px; border-left:4px solid #c9742c; border-radius:6px; background:var(--peach); color:#613614; }
+.notice.block { background:var(--rose); color:var(--danger); border-color:#ac552d; }
+.notice.ok { background:var(--mint); color:#24543c; border-color:#4e8b6d; }
+.notice p { margin-top:3px; }
+.detail-grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(270px,1fr); gap:16px; align-items:start; }
+.comparison { margin-top:14px; }
+.comparison th:nth-child(n+2),.comparison td:nth-child(n+2) { text-align:right; white-space:nowrap; }
+.split { display:grid; align-items:start; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+details summary { cursor:pointer; font-weight:700; padding:2px 0; }
+details[open] summary { margin-bottom:10px; }
+.evidence-list { display:grid; gap:10px; }
+.evidence-card { border:1px solid var(--line); border-radius:9px; padding:10px 12px; background:#f8faf7; }
+.evidence-card p { margin-top:4px; }
+.fact { overflow-wrap:anywhere; }
+.assistant .chips { margin:12px 0; }
+.assistant dl { margin:6px 0; }
+.assistant dl dt { font-size:13px; font-weight:700; }
+.assistant dl dd { margin:0 0 8px; white-space:pre-line; }
+.answer { margin-top:12px; background:#edf5ee; border-radius:8px; padding:11px; overflow-wrap:anywhere; }
+.ask { display:flex; gap:6px; align-items:stretch; }
+.ask input { flex:1; min-width:0; }
+textarea,input[type="text"] { padding:8px 10px; border:1px solid #aabdb0; border-radius:7px; font:inherit; color:var(--ink); background:white; }
+textarea { width:100%; resize:vertical; }
+.field { display:grid; gap:5px; }
+.choice { display:flex; align-items:flex-start; gap:9px; border:1px solid var(--line); border-radius:9px; padding:13px; min-width:0; }
+.choice:has(:checked) { border-color:var(--green); background:var(--mint); }
+.choice:has(:disabled) { background:#f2f3f0; color:var(--muted); }
+.choice input { margin-top:5px; accent-color:var(--green); }
+.error { color:var(--danger); font-weight:650; }
+.empty { padding:21px 14px; color:var(--muted); text-align:center; }
+.decision-card { display:grid; gap:7px; }
+.decision-card p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.source { margin-top:10px; color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+dialog { width:min(92%,520px); border:1px solid var(--line); border-radius:14px; color:var(--ink); padding:22px; }
+dialog::backdrop { background:#102c23aa; }
+dialog p { margin:10px 0 18px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.dialog-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:end; }
+@media (max-width:1100px) { .shell { grid-template-columns:174px minmax(0,1fr); } .detail-grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:720px) { .shell { display:block; } .rail { padding:8px 14px; border-right:0; border-bottom:1px solid var(--line); } .rail nav { display:flex; } .rail nav a { padding:7px 11px; } .rail-note { display:none; } main { padding:19px 14px 30px; } .page-head { align-items:flex-start; flex-wrap:wrap; gap:9px; margin-bottom:16px; } .panel { padding:13px; } .stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .stat { min-height:67px; padding:8px 12px; } .stat strong { font-size:23px; } .split { grid-template-columns:minmax(0,1fr); } .task-list { min-width:0; } .task-list thead { display:none; } .task-list tbody { display:grid; gap:8px; } .task-list tr { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:8px 0; border-bottom:1px solid var(--line); } .task-list tr:last-child { border:0; } .task-list td,.task-list td:first-child { padding:0; border:0; } .task-list td:first-child,.task-list td:nth-child(2) { grid-column:1/-1; } .task-list td:last-child { justify-self:end; } .task-list td:nth-child(3)::before { content:"总作业 "; color:var(--muted); font-weight:500; } .comparison th,.comparison td { padding:8px 5px; font-size:13px; } }
+@media (max-width:410px) { .brand { font-size:15px; gap:7px; } .brand-mark { width:34px; height:34px; } .mode { font-size:11px; padding:3px 5px; } }
+/* Shared review screen, including the single-file offline preview. */
+.comparison small { display:block; color:var(--muted); }
+.comparison b { font-weight:600; }
+@media(max-width:720px) {
+  .comparison {table-layout:fixed;width:100%;min-width:0}
+  .comparison.comparison td,.comparison.comparison th {white-space:normal;overflow-wrap:anywhere;padding:9px 2px}
+  .comparison td:first-child {width:21%}
+  .comparison small {font-size:12px}
+  .page-head p,.decision-card,.notice {overflow-wrap:anywhere}
+}
+@media(max-width:540px) {
+  .comparison,.comparison tbody {display:block}
+  .comparison thead {display:none}
+  .comparison tr {display:grid;grid-template-columns:1fr 1fr;column-gap:12px;border-top:1px solid var(--line)}
+  .comparison.comparison td {border:0;text-align:left;font-size:14px;padding:5px 0}
+  .comparison td:first-child {grid-column:1/-1;width:auto;font-weight:700}
+  .comparison td:nth-child(2)::before,.comparison td:nth-child(3)::before {display:block;color:var(--muted)}
+  .comparison td:nth-child(2)::before {content:"历史方案"}
+  .comparison td:nth-child(3)::before {content:"建议方案"}
+  .comparison td:last-child {grid-column:1/-1}
+  .comparison td:last-child::before {content:"差值  "}
+}
+</style></head>
+<body>
+  <header class="topbar"><a class="brand" href="#queue"><span class="brand-mark" aria-hidden="true">⇄</span><span>AI配送方案复核助手<small>配送规划工作台</small></span></a><span class="mode" id="mode">离线任务</span></header>
+  <div class="shell">
+    <aside class="rail">
+      <nav aria-label="工作区">
+        <a id="nav-queue" href="#queue"><span aria-hidden="true">▤</span>复核工作台</a>
+        <a id="nav-history" href="#history"><span aria-hidden="true">◷</span>历史决策</a>
+      </nav>
+      <div class="rail-note">离线复核<br><small>选择仅用于练习，不会发车。<br><a href="https://registry.opendata.aws/amazon-last-mile-challenges/">Amazon 历史数据</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> · 非商业模拟</small></div>
+    </aside>
+    <main id="workspace" tabindex="-1" aria-label="方案复核"></main>
+  </div>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">确认本次方案选择</h2>
+      <p id="confirm-detail"></p>
+      <div class="dialog-actions"><button value="cancel" autofocus>返回检查</button><button class="primary" value="save">确认记录</button></div>
+    </form>
+  </dialog>
+  <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+<script>const publicReview = {"dataset_version": "review-mvp.1", "cases": [{"id": "N", "title": "作业时间缩短", "version": "N · 1", "source": "已保存规划 [运行 L] · 原站序回放", "route_id": "RouteID_00143bdd-0a6b-49ec-bb35-36593d303e77", "date": "2018-07-27", "stops": 119, "packages": 276, "historical": {"driving_seconds": 9618.8, "planned_service_time_seconds_sum": 12940.9, "waiting_seconds": 0.0, "total_operation_seconds": 22559.7, "risk_package_count": 0, "risk_stop_count": 0}, "suggested": {"driving_seconds": 8423.0, "planned_service_time_seconds_sum": 12940.9, "waiting_seconds": 0.0, "total_operation_seconds": 21363.9, "risk_package_count": 0, "risk_stop_count": 0}, "returns": {"historical": "2018-07-27T22:18:09.700000+00:00", "suggested": "2018-07-27T21:58:13.900000+00:00"}, "new_risk": 0, "new_risk_stops": 0, "risk": [], "waiting": [], "history_review": null, "block_reason": null, "expected_stops": ["站点 01", "站点 02", "站点 03", "站点 04", "站点 05", "站点 06", "站点 07", "站点 08", "站点 09", "站点 10", "站点 100", "站点 101", "站点 102", "站点 103", "站点 104", "站点 105", "站点 106", "站点 107", "站点 108", "站点 109", "站点 11", "站点 110", "站点 111", "站点 112", "站点 113", "站点 114", "站点 115", "站点 116", "站点 117", "站点 118", "站点 12", "站点 13", "站点 14", "站点 15", "站点 16", "站点 17", "站点 18", "站点 19", "站点 20", "站点 21", "站点 22", "站点 23", "站点 24", "站点 25", "站点 26", "站点 27", "站点 28", "站点 29", "站点 30", "站点 31", "站点 32", "站点 33", "站点 34", "站点 35", "站点 36", "站点 37", "站点 38", "站点 39", "站点 40", "站点 41", "站点 42", "站点 43", "站点 44", "站点 45", "站点 46", "站点 47", "站点 48", "站点 49", "站点 50", "站点 51", "站点 52", "站点 53", "站点 54", "站点 55", "站点 56", "站点 57", "站点 58", "站点 59", "站点 60", "站点 61", "站点 62", "站点 63", "站点 64", "站点 65", "站点 66", "站点 67", "站点 68", "站点 69", "站点 70", "站点 71", "站点 72", "站点 73", "站点 74", "站点 75", "站点 76", "站点 77", "站点 78", "站点 79", "站点 80", "站点 81", "站点 82", "站点 83", "站点 84", "站点 85", "站点 86", "站点 87", "站点 88", "站点 89", "站点 90", "站点 91", "站点 92", "站点 93", "站点 94", "站点 95", "站点 96", "站点 97", "站点 98", "站点 99"], "departure": "2018-07-27T16:02:10+00:00", "proof": {"historical": {"context": "dd2b0341e22cb3a7f48f194f0841fdca1934e6837fc878e9c8341c7b344fa2b4", "order": ["配送站", "站点 01", "站点 02", "站点 03", "站点 04", "站点 05", "站点 06", "站点 07", "站点 08", "站点 09", "站点 10", "站点 11", "站点 12", "站点 13", "站点 14", "站点 15", "站点 16", "站点 17", "站点 18", "站点 19", "站点 20", "站点 21", "站点 22", "站点 23", "站点 24", "站点 25", "站点 26", "站点 27", "站点 28", "站点 29", "站点 30", "站点 31", "站点 32", "站点 33", "站点 34", "站点 35", "站点 36", "站点 37", "站点 38", "站点 39", "站点 40", "站点 41", "站点 42", "站点 43", "站点 44", "站点 45", "站点 46", "站点 47", "站点 48", "站点 49", "站点 50", "站点 51", "站点 52", "站点 53", "站点 54", "站点 55", "站点 56", "站点 57", "站点 58", "站点 59", "站点 60", "站点 61", "站点 62", "站点 63", "站点 64", "站点 65", "站点 66", "站点 67", "站点 68", "站点 69", "站点 70", "站点 71", "站点 72", "站点 73", "站点 74", "站点 75", "站点 76", "站点 77", "站点 78", "站点 79", "站点 80", "站点 81", "站点 82", "站点 83", "站点 84", "站点 85", "站点 86", "站点 87", "站点 88", "站点 89", "站点 90", "站点 91", "站点 92", "站点 93", "站点 94", "站点 95", "站点 96", "站点 97", "站点 98", "站点 99", "站点 100", "站点 101", "站点 102", "站点 103", "站点 104", "站点 105", "站点 106", "站点 107", "站点 108", "站点 109", "站点 110", "站点 111", "站点 112", "站点 113", "站点 114", "站点 115", "站点 116", "站点 117", "站点 118", "配送站"], "risks": []}, "suggested": {"context": "dd2b0341e22cb3a7f48f194f0841fdca1934e6837fc878e9c8341c7b344fa2b4", "order": ["配送站", "站点 79", "站点 78", "站点 80", "站点 81", "站点 77", "站点 76", "站点 75", "站点 74", "站点 73", "站点 82", "站点 83", "站点 85", "站点 86", "站点 68", "站点 69", "站点 101", "站点 61", "站点 60", "站点 112", "站点 109", "站点 110", "站点 111", "站点 113", "站点 106", "站点 107", "站点 108", "站点 102", "站点 62", "站点 63", "站点 65", "站点 64", "站点 58", "站点 14", "站点 67", "站点 66", "站点 84", "站点 70", "站点 06", "站点 07", "站点 19", "站点 20", "站点 16", "站点 23", "站点 24", "站点 39", "站点 36", "站点 37", "站点 35", "站点 34", "站点 33", "站点 40", "站点 32", "站点 31", "站点 30", "站点 29", "站点 28", "站点 27", "站点 26", "站点 25", "站点 22", "站点 21", "站点 18", "站点 17", "站点 08", "站点 09", "站点 15", "站点 13", "站点 12", "站点 11", "站点 10", "站点 71", "站点 91", "站点 92", "站点 93", "站点 90", "站点 89", "站点 87", "站点 88", "站点 94", "站点 95", "站点 96", "站点 97", "站点 98", "站点 99", "站点 100", "站点 103", "站点 104", "站点 59", "站点 105", "站点 114", "站点 115", "站点 117", "站点 116", "站点 55", "站点 52", "站点 54", "站点 53", "站点 49", "站点 48", "站点 47", "站点 50", "站点 51", "站点 42", "站点 43", "站点 45", "站点 46", "站点 44", "站点 41", "站点 38", "站点 118", "站点 56", "站点 57", "站点 72", "站点 05", "站点 04", "站点 03", "站点 02", "站点 01", "配送站"], "risks": []}}, "dataset_version": "review-mvp.1", "revision": "384cc842721279864dc608ae1d54a0428b3e08953e1bb34fb5dc9ee2de17e040", "valid": {"historical": true, "suggested": true}, "issues": {"historical": null, "suggested": null}, "new_risk_station_count": 0, "deltas": {"driving_seconds": -1195.8, "planned_service_time_seconds_sum": 0.0, "waiting_seconds": 0.0, "total_operation_seconds": -1195.8}}, {"id": "B", "title": "少开车，反而晚结束", "version": "B · 1", "source": "D1 案例 B / 已保存规划 · 原站序回放", "route_id": "RouteID_00143bdd-0a6b-49ec-bb35-36593d303e77", "date": "2018-07-27", "stops": 119, "packages": 276, "historical": {"driving_seconds": 9618.8, "planned_service_time_seconds_sum": 12940.9, "waiting_seconds": 0.0, "total_operation_seconds": 22559.7, "risk_package_count": 0, "risk_stop_count": 0}, "suggested": {"driving_seconds": 8495.8, "planned_service_time_seconds_sum": 12940.9, "waiting_seconds": 1347.7, "total_operation_seconds": 22784.4, "risk_package_count": 0, "risk_stop_count": 0}, "returns": {"historical": "2018-07-27T22:18:09.700000+00:00", "suggested": "2018-07-27T22:21:54.400000+00:00"}, "new_risk": 0, "new_risk_stops": 0, "risk": [], "waiting": [{"stop": "BP", "historical": 0.0, "suggested": 1347.7, "arrival": "2018-07-27T17:07:32.300000+00:00", "service": "2018-07-27T17:30:00+00:00"}], "history_review": "REJECTED", "block_reason": null, "expected_stops": ["BP", "站点 01", "站点 02", "站点 03", "站点 04", "站点 05", "站点 06", "站点 07", "站点 08", "站点 09", "站点 10", "站点 100", "站点 101", "站点 102", "站点 103", "站点 104", "站点 105", "站点 106", "站点 107", "站点 108", "站点 109", "站点 11", "站点 110", "站点 111", "站点 112", "站点 113", "站点 114", "站点 115", "站点 116", "站点 117", "站点 118", "站点 12", "站点 13", "站点 14", "站点 15", "站点 16", "站点 17", "站点 18", "站点 19", "站点 20", "站点 21", "站点 22", "站点 23", "站点 24", "站点 25", "站点 26", "站点 27", "站点 28", "站点 29", "站点 30", "站点 31", "站点 32", "站点 33", "站点 34", "站点 35", "站点 36", "站点 37", "站点 38", "站点 39", "站点 40", "站点 41", "站点 42", "站点 43", "站点 44", "站点 45", "站点 46", "站点 47", "站点 48", "站点 49", "站点 50", "站点 51", "站点 52", "站点 53", "站点 54", "站点 55", "站点 56", "站点 57", "站点 58", "站点 59", "站点 60", "站点 61", "站点 62", "站点 63", "站点 64", "站点 65", "站点 66", "站点 68", "站点 69", "站点 70", "站点 71", "站点 72", "站点 73", "站点 74", "站点 75", "站点 76", "站点 77", "站点 78", "站点 79", "站点 80", "站点 81", "站点 82", "站点 83", "站点 84", "站点 85", "站点 86", "站点 87", "站点 88", "站点 89", "站点 90", "站点 91", "站点 92", "站点 93", "站点 94", "站点 95", "站点 96", "站点 97", "站点 98", "站点 99"], "departure": "2018-07-27T16:02:10+00:00", "proof": {"historical": {"context": "dd2b0341e22cb3a7f48f194f0841fdca1934e6837fc878e9c8341c7b344fa2b4", "order": ["配送站", "站点 01", "站点 02", "站点 03", "站点 04", "站点 05", "站点 06", "站点 07", "站点 08", "站点 09", "站点 10", "站点 11", "站点 12", "站点 13", "站点 14", "站点 15", "站点 16", "站点 17", "站点 18", "站点 19", "站点 20", "站点 21", "站点 22", "站点 23", "站点 24", "站点 25", "站点 26", "站点 27", "站点 28", "站点 29", "站点 30", "站点 31", "站点 32", "站点 33", "站点 34", "站点 35", "站点 36", "站点 37", "站点 38", "站点 39", "站点 40", "站点 41", "站点 42", "站点 43", "站点 44", "站点 45", "站点 46", "站点 47", "站点 48", "站点 49", "站点 50", "站点 51", "站点 52", "站点 53", "站点 54", "站点 55", "站点 56", "站点 57", "站点 58", "站点 59", "站点 60", "站点 61", "站点 62", "站点 63", "站点 64", "站点 65", "站点 66", "BP", "站点 68", "站点 69", "站点 70", "站点 71", "站点 72", "站点 73", "站点 74", "站点 75", "站点 76", "站点 77", "站点 78", "站点 79", "站点 80", "站点 81", "站点 82", "站点 83", "站点 84", "站点 85", "站点 86", "站点 87", "站点 88", "站点 89", "站点 90", "站点 91", "站点 92", "站点 93", "站点 94", "站点 95", "站点 96", "站点 97", "站点 98", "站点 99", "站点 100", "站点 101", "站点 102", "站点 103", "站点 104", "站点 105", "站点 106", "站点 107", "站点 108", "站点 109", "站点 110", "站点 111", "站点 112", "站点 113", "站点 114", "站点 115", "站点 116", "站点 117", "站点 118", "配送站"], "risks": []}, "suggested": {"context": "dd2b0341e22cb3a7f48f194f0841fdca1934e6837fc878e9c8341c7b344fa2b4", "order": ["配送站", "站点 79", "站点 78", "站点 77", "站点 81", "站点 80", "站点 76", "站点 75", "站点 74", "站点 73", "站点 72", "站点 66", "BP", "站点 70", "站点 11", "站点 12", "站点 15", "站点 13", "站点 09", "站点 08", "站点 16", "站点 23", "站点 36", "站点 37", "站点 35", "站点 34", "站点 33", "站点 40", "站点 32", "站点 31", "站点 30", "站点 29", "站点 28", "站点 27", "站点 26", "站点 39", "站点 24", "站点 17", "站点 18", "站点 05", "站点 07", "站点 06", "站点 10", "站点 71", "站点 84", "站点 82", "站点 83", "站点 85", "站点 86", "站点 68", "站点 69", "站点 101", "站点 61", "站点 60", "站点 62", "站点 63", "站点 64", "站点 65", "站点 14", "站点 58", "站点 57", "站点 56", "站点 118", "站点 52", "站点 111", "站点 110", "站点 109", "站点 112", "站点 113", "站点 106", "站点 107", "站点 108", "站点 102", "站点 99", "站点 98", "站点 97", "站点 96", "站点 95", "站点 94", "站点 88", "站点 91", "站点 92", "站点 93", "站点 90", "站点 89", "站点 87", "站点 100", "站点 103", "站点 104", "站点 59", "站点 105", "站点 114", "站点 115", "站点 117", "站点 116", "站点 55", "站点 54", "站点 53", "站点 49", "站点 48", "站点 47", "站点 50", "站点 51", "站点 42", "站点 43", "站点 45", "站点 46", "站点 44", "站点 41", "站点 38", "站点 25", "站点 22", "站点 21", "站点 20", "站点 19", "站点 03", "站点 04", "站点 02", "站点 01", "配送站"], "risks": []}}, "dataset_version": "review-mvp.1", "revision": "7fe85fbdb11acd4f797d7f68f72c529abec6dd64fb1c8a3ad50d5ddfdb3d08ee", "valid": {"historical": true, "suggested": true}, "issues": {"historical": null, "suggested": null}, "new_risk_station_count": 0, "deltas": {"driving_seconds": -1123.0, "planned_service_time_seconds_sum": 0.0, "waiting_seconds": 1347.7, "total_operation_seconds": 224.7}}, {"id": "R", "title": "新增时间窗口风险", "version": "R · 1", "source": "固定样本第 7 条 · 将最早截止的投递站移至最后后回放 · 原型情景", "route_id": "RouteID_cb40e93e-ba72-4b59-b5bb-d1c2456b6de5", "date": "2018-08-02", "stops": 74, "packages": 191, "historical": {"driving_seconds": 8649.6, "planned_service_time_seconds_sum": 19726.0, "waiting_seconds": 0.0, "total_operation_seconds": 28375.6, "risk_package_count": 0, "risk_stop_count": 0}, "suggested": {"driving_seconds": 8742.9, "planned_service_time_seconds_sum": 19726.0, "waiting_seconds": 0.0, "total_operation_seconds": 28468.9, "risk_package_count": 4, "risk_stop_count": 1}, "returns": {"historical": "2018-08-03T00:01:59.600000+00:00", "suggested": "2018-08-03T00:03:32.900000+00:00"}, "new_risk": 4, "new_risk_stops": 1, "risk": [{"stop": "站点 20", "package": "包裹 01", "reason": "after_window", "window": ["2018-08-02T16:00:00+00:00", "2018-08-02T20:00:00+00:00"], "historical_service": "2018-08-02T18:24:36.900000+00:00", "service": "2018-08-02T23:10:19.600000+00:00"}, {"stop": "站点 20", "package": "包裹 02", "reason": "after_window", "window": ["2018-08-02T16:00:00+00:00", "2018-08-02T20:00:00+00:00"], "historical_service": "2018-08-02T18:24:36.900000+00:00", "service": "2018-08-02T23:10:19.600000+00:00"}, {"stop": "站点 20", "package": "包裹 03", "reason": "after_window", "window": ["2018-08-02T16:00:00+00:00", "2018-08-02T23:00:00+00:00"], "historical_service": "2018-08-02T18:24:36.900000+00:00", "service": "2018-08-02T23:10:19.600000+00:00"}, {"stop": "站点 20", "package": "包裹 04", "reason": "after_window", "window": ["2018-08-02T16:00:00+00:00", "2018-08-02T20:00:00+00:00"], "historical_service": "2018-08-02T18:24:36.900000+00:00", "service": "2018-08-02T23:10:19.600000+00:00"}], "waiting": [], "history_review": null, "block_reason": null, "expected_stops": ["站点 01", "站点 02", "站点 03", "站点 04", "站点 05", "站点 06", "站点 07", "站点 08", "站点 09", "站点 10", "站点 11", "站点 12", "站点 13", "站点 14", "站点 15", "站点 16", "站点 17", "站点 18", "站点 19", "站点 20", "站点 21", "站点 22", "站点 23", "站点 24", "站点 25", "站点 26", "站点 27", "站点 28", "站点 29", "站点 30", "站点 31", "站点 32", "站点 33", "站点 34", "站点 35", "站点 36", "站点 37", "站点 38", "站点 39", "站点 40", "站点 41", "站点 42", "站点 43", "站点 44", "站点 45", "站点 46", "站点 47", "站点 48", "站点 49", "站点 50", "站点 51", "站点 52", "站点 53", "站点 54", "站点 55", "站点 56", "站点 57", "站点 58", "站点 59", "站点 60", "站点 61", "站点 62", "站点 63", "站点 64", "站点 65", "站点 66", "站点 67", "站点 68", "站点 69", "站点 70", "站点 71", "站点 72", "站点 73"], "departure": "2018-08-02T16:09:04+00:00", "proof": {"historical": {"context": "8aa6aa5a400be14a161f93e57d0c90d76963d2196fc0b44a41c5f790f29c69ce", "order": ["配送站", "站点 01", "站点 02", "站点 03", "站点 04", "站点 05", "站点 06", "站点 07", "站点 08", "站点 09", "站点 10", "站点 11", "站点 12", "站点 13", "站点 14", "站点 15", "站点 16", "站点 17", "站点 18", "站点 19", "站点 20", "站点 21", "站点 22", "站点 23", "站点 24", "站点 25", "站点 26", "站点 27", "站点 28", "站点 29", "站点 30", "站点 31", "站点 32", "站点 33", "站点 34", "站点 35", "站点 36", "站点 37", "站点 38", "站点 39", "站点 40", "站点 41", "站点 42", "站点 43", "站点 44", "站点 45", "站点 46", "站点 47", "站点 48", "站点 49", "站点 50", "站点 51", "站点 52", "站点 53", "站点 54", "站点 55", "站点 56", "站点 57", "站点 58", "站点 59", "站点 60", "站点 61", "站点 62", "站点 63", "站点 64", "站点 65", "站点 66", "站点 67", "站点 68", "站点 69", "站点 70", "站点 71", "站点 72", "站点 73", "配送站"], "risks": []}, "suggested": {"context": "8aa6aa5a400be14a161f93e57d0c90d76963d2196fc0b44a41c5f790f29c69ce", "order": ["配送站", "站点 01", "站点 02", "站点 03", "站点 04", "站点 05", "站点 06", "站点 07", "站点 08", "站点 09", "站点 10", "站点 11", "站点 12", "站点 13", "站点 14", "站点 15", "站点 16", "站点 17", "站点 18", "站点 19", "站点 21", "站点 22", "站点 23", "站点 24", "站点 25", "站点 26", "站点 27", "站点 28", "站点 29", "站点 30", "站点 31", "站点 32", "站点 33", "站点 34", "站点 35", "站点 36", "站点 37", "站点 38", "站点 39", "站点 40", "站点 41", "站点 42", "站点 43", "站点 44", "站点 45", "站点 46", "站点 47", "站点 48", "站点 49", "站点 50", "站点 51", "站点 52", "站点 53", "站点 54", "站点 55", "站点 56", "站点 57", "站点 58", "站点 59", "站点 60", "站点 61", "站点 62", "站点 63", "站点 64", "站点 65", "站点 66", "站点 67", "站点 68", "站点 69", "站点 70", "站点 71", "站点 72", "站点 73", "站点 20", "配送站"], "risks": [["站点 20", "包裹 01"], ["站点 20", "包裹 02"], ["站点 20", "包裹 03"], ["站点 20", "包裹 04"]]}}, "dataset_version": "review-mvp.1", "revision": "66b74ab46a07c06470abdc44a0f5f3d0aeeee5706f34bbeb10d3ce1e146c922a", "valid": {"historical": true, "suggested": true}, "issues": {"historical": null, "suggested": null}, "new_risk_station_count": 1, "deltas": {"driving_seconds": 93.3, "planned_service_time_seconds_sum": 0.0, "waiting_seconds": 0.0, "total_operation_seconds": 93.3}}, {"id": "C", "title": "有风险汇总，缺少可核对明细", "version": "C · 1", "source": "D1 案例 C / M6-4 固定样本第 3 条 · 历史汇总", "route_id": "RouteID_fbc6e4e2-5cb2-4367-a24d-833b76698f0f", "date": "2018-08-13", "stops": 159, "packages": 266, "historical": {"driving_seconds": 13852.2, "planned_service_time_seconds_sum": 17668.8, "waiting_seconds": 0.0, "total_operation_seconds": 31521.0, "risk_package_count": 0, "risk_stop_count": 0}, "suggested": {"driving_seconds": 11825.4, "planned_service_time_seconds_sum": 17668.8, "waiting_seconds": 0.0, "total_operation_seconds": 29494.2, "risk_package_count": 2, "risk_stop_count": 1}, "returns": null, "new_risk": 2, "new_risk_stops": 1, "risk": null, "waiting": null, "history_review": null, "block_reason": "旧评估只保存汇总，缺少当次站序、包裹及逐站时程。", "dataset_version": "review-mvp.1", "revision": "2d87608d7449f56bcb2e737574463b8ef56bce33d7fb8534631db9406a19d03f", "valid": {"historical": false, "suggested": false}, "issues": {"historical": "缺少当次有效站序或模拟依据。", "suggested": "缺少当次有效站序或模拟依据。"}, "new_risk_station_count": null, "deltas": {"driving_seconds": -2026.8, "planned_service_time_seconds_sum": 0.0, "waiting_seconds": 0.0, "total_operation_seconds": -2026.8}}], "queue": {"action": ["R", "B", "N"], "blocked": ["C"], "pending": 4, "risk": 1, "completed": 0}, "historical_ai": {"question": "沿用刚才的运行编号。现在单独看等待时间，建议路线比历史路线多等了多少秒？", "model_answer": "运行编号 [运行 B] 中，建议路线比历史路线多等待了 5.3 秒。", "application_check": "模型未在本轮查询。应用按同一运行补查等待字段，并用查证结果替换错误数值。", "displayed_answer": "运行 [运行 B] 的离线模拟估计：\n- 等待时间差值（建议减历史）：1347.7 秒"}};
+/* Offline adapter. Only the choice and visitor's reason live in session storage. */
+window.reviewSession = (url, input) => {
+  const {cases, queue, historical_ai, dataset_version} = publicReview;
+  const key = "review:" + dataset_version;
+  let decisions;
+  try {
+    decisions = JSON.parse(sessionStorage.getItem(key) || "[]");
+    if (!Array.isArray(decisions)) throw Error();
+  } catch {
+    if (input) throw Error("无法写入浏览器会话。请允许会话存储后重试。");
+    decisions = [];
+  }
+  const matches = (task, d) => d?.revision === task.revision && ["historical","suggested"].includes(d.side)
+    && task.valid[d.side] && typeof d.reason === "string" && d.reason.trim() && d.reason.length <= 500;
+  if (url === "/api/decisions") {
+    const task = cases.find(t => t.id === input.task);
+    if (!task || !matches(task,input) || decisions.some(d => d.revision === task.revision))
+      throw Error("此版本已确认或不可选择，请刷新并核对。");
+    decisions.push({revision:task.revision,side:input.side,reason:input.reason,at:new Date().toISOString()});
+    try { sessionStorage.setItem(key,JSON.stringify(decisions)); }
+    catch { throw Error("未保存。请检查浏览器会话存储权限。"); }
+    return;
+  }
+  if (url !== "/api/state") throw Error("仅支持快照复核。");
+  const records = [];
+  for (const task of cases) {
+    const d = decisions.find(item => matches(task,item) && typeof item.at === "string");
+    if (d) records.push({...d,task_id:task.id,version:task.version,evidence:task});
+  }
+  const pending = id => !records.some(r => r.task_id === id);
+  const action = queue.action.filter(pending), blocked = queue.blocked.filter(pending);
+  return {cases,records,historical_ai,mode:"demo",queue:{action,blocked,completed:records.length,
+    pending:action.length+blocked.length,risk:cases.filter(t => action.includes(t.id) && t.new_risk>0).length}};
+};
+
+"use strict";
+
+const main = document.querySelector("#workspace");
+const dialog = document.querySelector("#confirm");
+let snapshot;
+const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
+const safe = value => String(value ?? "").replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+})[character]);
+const fmt = value => value == null ? "未提供" : number.format(value);
+const delta = (left, right) => left == null || right == null ? null : Number((right - left).toFixed(6));
+const signed = value => value == null ? "未提供" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${fmt(Math.abs(value))}`;
+const stamp = (value, taskDate) => {
+  if (!value) return "未提供";
+  const date = value.slice(0, 10);
+  const dayChange = (Date.parse(date) - Date.parse(taskDate)) / 86400000;
+  const day = dayChange === 0 ? "" : dayChange === 1 ? "次日 " : `${date} `;
+  return `${day}${value.slice(11, 19)}${value.includes(".") ? value.slice(19, 23) : ""} UTC`;
+};
+const span = (text, tone = "") => `<span class="pill ${tone}">${safe(text)}</span>`;
+const total = task => delta(task.historical.total_operation_seconds, task.suggested.total_operation_seconds);
+const choiceLabel = side => side === "historical" ? "保留历史方案" : "采用建议方案";
+const fields = [
+  ["driving_seconds", "行驶（秒）"], ["planned_service_time_seconds_sum", "计划服务（秒）"],
+  ["waiting_seconds", "等待（秒）"], ["total_operation_seconds", "总作业（秒）"],
+  ["risk_package_count", "窗口风险包裹（个）"], ["risk_stop_count", "窗口风险站点（个）"],
+];
+
+let filter = "all";
+let saving = false;
+let previousQuestion = null;
+
+async function request(url, data) {
+  if (window.reviewSession) return window.reviewSession(url, data);
+  const options = data ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)} : {};
+  const response = await fetch(url, options);
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error || "操作失败，请重试。");
+  return payload;
+}
+
+async function refresh() {
+  snapshot = await request("/api/state");
+  document.querySelector("#mode").textContent = snapshot.mode === "local" ? "本地工作台 · 离线样本" : "在线演示 · 独立会话";
+}
+
+function complete(task) {
+  return snapshot.records.find(record => record.revision === task.revision);
+}
+
+function tags(task) {
+  const items = [];
+  if (task.new_risk > 0) items.push(span(`新增风险 ${task.new_risk} 个`, "warn"));
+  if (total(task) > 0) items.push(span("总作业增加", "warn"));
+  if (task.block_reason) items.push(span("待补证", "block"));
+  return items.join("") || span("未触发已知异常", "ok");
+}
+
+function duration(value) {
+  if (value == null) return "未提供";
+  const ticks = Math.round(Math.abs(value) * 10);
+  const hours = Math.floor(ticks / 36000), minutes = Math.floor(ticks / 600) % 60;
+  return (hours ? hours + "小时" : "") + (minutes ? minutes + "分" : "") + (ticks % 600 / 10) + "秒";
+}
+
+function scenario(task) {
+  const others = snapshot.cases.filter(t => t.route_id === task.route_id && t.id !== task.id);
+  return safe(task.id) + (others.length ? " · 与 " + others.map(t => safe(t.id)).join("、") + " 同路线，不同建议" : " · 独立情景");
+}
+
+function amount(value, unit = "秒") {
+  const tone = value > 0 ? "increase" : value < 0 ? "decrease" : "";
+  if (unit && value != null) return `<span class="${tone}">${value > 0 ? "多 " : value < 0 ? "少 " : ""}${duration(value)}</span>`;
+  return `<span class="${tone}">${signed(value)}${value == null || !unit ? "" : ` ${unit}`}</span>`;
+}
+
+function alerts(task) {
+  const notes = [];
+  if (task.block_reason) notes.push(`<div class="notice block"><strong>${task.valid.historical ? "建议方案不可采用" : "两套方案均不可选，请先补证"}</strong><p>${safe(task.block_reason)} 请补齐同版本证据后再复核，填写理由不能解除限制。</p></div>`);
+  if (task.new_risk > 0) notes.push(`<div class="notice"><strong>新增 ${fmt(task.new_risk)} 个模拟风险包裹，涉及 ${fmt(task.new_risk_stops)} 个站点</strong><p>${task.risk ? "请查看窗口和预计服务开始时刻，再决定是否采用。" : "本快照可核对新增数量，缺少可供检查的对象和时程。"}</p></div>`);
+  if (total(task) > 0) notes.push(`<div class="notice"><strong>预计晚结束 ${duration(total(task))}（总作业增加 ${fmt(total(task))} 秒）</strong><p>${task.deltas.driving_seconds < 0 && task.deltas.waiting_seconds > -task.deltas.driving_seconds ? "多等的时间超过了行驶节省。请核对主要等待站点。" : "请结合分项变化和履约风险决定。"}行驶 ${signed(delta(task.historical.driving_seconds, task.suggested.driving_seconds))} 秒，计划服务 ${signed(delta(task.historical.planned_service_time_seconds_sum, task.suggested.planned_service_time_seconds_sum))} 秒，等待 ${signed(delta(task.historical.waiting_seconds, task.suggested.waiting_seconds))} 秒。</p></div>`);
+  return notes.join("") || `<div class="notice ok"><strong>${total(task) == null ? "总作业时间未提供" : total(task) === 0 ? "总作业持平" : "预计节省 " + duration(total(task))}</strong><p>现有模拟未检出新增窗口风险。请结合证据人工选择。</p></div>`;
+}
+
+function queueTable(tasks, empty) {
+  if (!tasks.length) return `<p class="empty">${empty}</p>`;
+  return `<div class="table-wrap"><table class="task-list"><thead><tr><th scope="col">任务</th><th scope="col">复核提示</th><th scope="col">总作业变化</th><th scope="col">操作</th></tr></thead><tbody>${tasks.map(task => `<tr>
+    <td><strong>${safe(task.title)}</strong><small>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站</small></td>
+    <td><div class="pills">${tags(task)}</div></td><td>${amount(total(task))}</td>
+    <td><a class="button" href="#detail/${task.id}" aria-label="查看 ${safe(task.title)}">查看详情 →</a></td>
+  </tr>`).join("")}</tbody></table></div>`;
+}
+
+function renderQueue() {
+  const queue = snapshot.queue;
+  const task = id => snapshot.cases.find(item => item.id === id);
+  const blocked = queue.blocked.map(task);
+  const work = queue.action.map(task);
+  const options = [["all", "全部待复核"], ["risk", "新增风险"], ["time", "总作业增加"], ["blocked", "被阻断"]];
+  const selected = work.filter(task => filter === "all" || (filter === "risk" && task.new_risk > 0) || (filter === "time" && total(task) > 0));
+  main.innerHTML = `<div class="page-head"><div><h1>复核工作台</h1><p>${snapshot.cases.length} 个独立复核情景来自 ${new Set(snapshot.cases.map(t => t.route_id)).size} 条历史路线。先查看异常，再核对证据、选择方案。决定仅供练习，不触发发车。</p></div><a href="#history">查看已完成决定 →</a></div>
+    <div class="stats" aria-label="任务概况">${[["待复核", queue.pending], ["可处理的新增风险", queue.risk], ["被阻断", blocked.length], ["已完成", queue.completed]].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join("")}</div>
+    <div class="toolbar"><div class="chips" aria-label="按异常筛选">${options.map(([key, name]) => `<button type="button" data-filter="${key}" aria-pressed="${filter === key}">${name}</button>`).join("")}</div><small>总作业变化按建议减历史 · 离线模拟</small></div>
+    <div class="queue-layout">${filter !== "blocked" ? `<section class="panel"><div class="section-head"><h2>可复核任务</h2><small>先处理有明确新增风险的任务</small></div>${queueTable(selected, "暂无匹配任务。可切换筛选或到历史决策查看已完成项。")}</section>` : ""}
+    ${filter === "all" || filter === "blocked" ? `<section class="panel blocked-section"><div class="section-head"><h2>受阻任务</h2><small>可查看已知证据及待补原因</small></div>${queueTable(blocked, "当前没有受阻任务。")}</section>` : ""}</div>`;
+  main.querySelectorAll("[data-filter]").forEach(button => button.addEventListener("click", () => {
+    filter = button.dataset.filter;
+    renderQueue();
+    main.querySelector(`[data-filter="${filter}"]`).focus();
+  }));
+}
+
+function evidence(task) {
+  const waits = task.waiting === null ? "未提供当次逐站等待证据。" : task.waiting.length ? task.waiting.map(row => `<article class="evidence-card"><strong>${safe(row.stop)}</strong> · 等待 ${fmt(row.historical)} → ${fmt(row.suggested)} 秒
+    <p class="muted">建议到达 ${stamp(row.arrival, task.date)} · 服务开始 ${stamp(row.service, task.date)}</p></article>`).join("") : "双侧回放未发现站点等待变化。";
+  const risks = task.risk === null ? "未保存可核对的包裹、站点与窗口明细。" : task.risk.length ? task.risk.map(row => `<article class="evidence-card"><strong>${safe(row.stop)} · ${safe(row.package)}</strong> · ${row.reason === "after_window" ? "预计超出窗口结束" : "预计早于窗口开始"}
+    <p>窗口 ${stamp(row.window[0], task.date)} — ${stamp(row.window[1], task.date)}</p><p class="muted">历史开始 ${stamp(row.historical_service, task.date)} · 建议开始 ${stamp(row.service, task.date)}</p></article>`).join("") : "经本次离线回放核对，没有新增风险包裹。";
+  return `<section class="panel stack"><h2>差异证据</h2><details ${task.id === "B" ? "open" : ""}><summary>主要等待站点</summary><div class="evidence-list">${waits}</div></details>
+    <details ${task.new_risk > 0 ? "open" : ""}><summary>新增时间窗口风险${task.new_risk == null ? "" : ` · ${task.new_risk} 个`}</summary><div class="evidence-list">${risks}</div></details>
+    <small>站点和包裹标识按演示需要脱敏。窗口风险以站点服务开始时间估计。</small></section>`;
+}
+
+function assistant(task) {
+  const local = snapshot.mode === "local";
+  return `<section class="panel assistant"><h2>AI 辅助</h2><p class="muted">${local ? "本地模型查询 · 离线模拟估计" : "固定查询 · 不调用实时模型"}</p>
+    <div class="chips"><button type="button" data-question="time">总作业为什么变化？</button><button type="button" data-question="risk">新增了哪些风险？</button></div>
+    <form class="ask" id="ask"><label class="sr-only" for="question">询问当前任务</label><input id="question" type="text" maxlength="200" placeholder="查询等待或窗口风险"><button type="submit">${local ? "询问模型" : "查询"}</button></form>
+    <div id="answer" aria-live="polite"></div>
+    ${task.id === "B" ? `<details class="source"><summary>历史真实调用回放 · GLM · 非实时</summary><dl><dt>原问题</dt><dd>${safe(snapshot.historical_ai.question)}</dd><dt>模型原答</dt><dd>${safe(snapshot.historical_ai.model_answer)}</dd><dt>应用检查</dt><dd>${safe(snapshot.historical_ai.application_check)}</dd><dt>当次展示</dt><dd>${safe(snapshot.historical_ai.displayed_answer)}</dd></dl></details>` : ""}
+    <p class="source">${local ? "快捷问题直接读取快照。仅提交自定义问题时按本地配置调用模型，请勿输入私人信息。" : "复核和选择由你完成。公开演示不请求模型服务。"}</p></section>`;
+}
+
+function explain(task, intent) {
+  const time = field => signed(delta(task.historical[field], task.suggested[field]));
+  const wait = task.waiting?.[0];
+  const risk = task.risk?.[0];
+  if (intent === "time") return `总作业差值 ${time("total_operation_seconds")} 秒；行驶 ${time("driving_seconds")} 秒，计划服务 ${time("planned_service_time_seconds_sum")} 秒，等待 ${time("waiting_seconds")} 秒。${wait ? `等待变化最大的站点是 ${wait.stop}（${fmt(wait.historical)} → ${fmt(wait.suggested)} 秒）。` : task.waiting == null ? "缺少逐站证据，无法进一步定位。" : "未发现逐站等待变化。"}`;
+  if (intent === "risk") return `新增 ${fmt(task.new_risk)} 个模拟风险包裹。${risk ? `例如 ${risk.stop} ${risk.package}，窗口 ${stamp(risk.window[0], task.date)} 至 ${stamp(risk.window[1], task.date)}，建议服务开始 ${stamp(risk.service, task.date)}。其余证据见「新增时间窗口风险」。` : task.risk == null ? "当前没有包裹级证据，无法确认风险对象。" : "在本次模拟范围内无新增风险。"}`;
+  if (intent === "approval") return "请在方案选择页亲自确认。我只能查看当前任务的指标与证据。";
+  return "当前演示可查询本任务的总作业变化、等待贡献和窗口风险。请选择一个问题或明确查询内容。";
+}
+
+const metric = (v, key) => v != null && key.includes("seconds") ? `<b>${duration(v)}</b><small>${v} 秒</small>` : fmt(v);
+
+function renderDetail(task, archived = false) {
+  const record = complete(task);
+  const sourceLabel = task.id === "R" ? "原型情景 · 真实任务调序回放" : task.id === "C" ? "历史评估汇总" : "已保存方案回放";
+  main.innerHTML = `<a class="crumb" href="#queue">← 复核工作台</a><div class="page-head"><div><h1>${safe(task.title)}</h1>
+    <p>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站 · ${fmt(task.packages)} 包裹 · ${sourceLabel}</p></div>
+    ${record || archived ? `<a href="#history" class="button primary">查看本次决定 →</a>` : `<a href="#decision/${task.id}" class="button${task.block_reason ? "" : " primary"}">${task.block_reason && !task.valid.historical ? "查看处理限制" : "进入方案选择"} →</a>`}</div>
+    <div class="detail-grid"><div class="stack">${alerts(task)}<section class="panel"><div class="section-head"><h2>方案时间与风险</h2><small>差值按建议减历史</small></div><div class="table-wrap">
+    <table class="comparison"><thead><tr><th scope="col">指标</th><th scope="col">历史方案</th><th scope="col">建议方案</th><th scope="col">差值</th></tr></thead><tbody>
+    ${fields.map(([key, label]) => `<tr><td>${label}</td><td>${metric(task.historical[key], key)}</td><td>${metric(task.suggested[key], key)}</td><td>${amount(delta(task.historical[key], task.suggested[key]), "")}</td></tr>`).join("")}
+    <tr><td>预计返回</td><td>${stamp(task.returns?.historical, task.date)}</td><td>${stamp(task.returns?.suggested, task.date)}</td><td>—</td></tr></tbody></table></div><p class="source">总作业 = 行驶（含返程）+ 包裹计划服务合计 + 等待。预计返回是到站时刻，窗口风险按服务开始估计，不代表实际迟到。</p></section>
+    ${evidence(task)}<details class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">原始路线 ${safe(task.route_id)} · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0</p>${task.history_review ? `<p class="source">来源中的历史审核：已驳回。此状态来自旧记录。</p>` : ""}</details></div>${archived ? "" : assistant(task)}</div>`;
+  if (archived) return;
+  function respond(intent) {
+    document.querySelector("#answer").innerHTML = `<div class="answer">${safe(explain(task, intent))}<p class="source">依据：当前任务 ${safe(task.version)} · ${safe(task.source)}</p></div>`;
+  }
+  main.querySelectorAll("[data-question]").forEach(button => button.addEventListener("click", () => respond(button.dataset.question)));
+  if (snapshot.mode !== "local") { main.querySelector("#ask").remove(); return; }
+  main.querySelector("#ask").addEventListener("submit", async event => {
+    event.preventDefault();
+    const question = document.querySelector("#question").value.trim();
+    if (!question) return;
+      const output = main.querySelector("#answer");
+      const submit = event.currentTarget.querySelector("button");
+      submit.disabled = true;
+      output.textContent = "正在查询当前版本的证据…";
+      try {
+        const previous = previousQuestion?.revision === task.revision ? previousQuestion : null;
+        const result = await request("/api/assistant", {task: task.id, revision: task.revision, question, previous});
+        if (output.isConnected && result.focus) previousQuestion = {revision: task.revision, question, focus: result.focus};
+        const lead = result.answer_origin === "verified_tool_fallback" ? "应用根据已核对的工具结果汇总。" : "";
+        output.innerHTML = `<div class="answer">${lead ? `<p>${safe(lead)}</p>` : ""}${safe(result.answer).replaceAll("\n", "<br>")}<p class="source">${safe(result.source?.source || "当前任务")} · ${safe(result.source?.dataset_version || result.source?.version || task.version)}${result.model ? ` · ${safe(result.model)}` : ""}${result.requests ? ` · ${result.requests} 次模型请求` : ""}</p></div>`;
+      } catch (error) {
+        output.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+  });
+}
+
+let savedNotice = "";
+let draft = null;
+
+function renderDecision(task) {
+  const record = complete(task);
+  if (record) {
+    location.replace(`#history/${task.id}`);
+    return;
+  }
+  const selectable = task.valid.historical || task.valid.suggested;
+  main.innerHTML = `<a class="crumb" href="#detail/${task.id}">← 方案详情</a><div class="page-head"><div><h1>选择最终方案</h1><p>${safe(task.title)} · ${safe(task.version)} · ${snapshot.mode === "local" ? "本地复核" : "本次演示会话"}</p></div></div>
+    <div class="stack">${alerts(task)}<form id="decision-form" class="panel stack" novalidate><h2>请选择一个方案</h2>
+    <div class="split">${["historical", "suggested"].map(side => `<label class="choice"><input type="radio" name="choice" value="${side}" ${task.valid[side] ? "" : "disabled"}><span><strong>${choiceLabel(side)}</strong><br><small>总作业 ${duration(task[side].total_operation_seconds)} · 风险 ${fmt(task[side].risk_package_count)} 个包裹</small>${task.issues[side] ? `<br><small>${safe(task.issues[side])}</small>` : ""}</span></label>`).join("")}</div>
+    <label class="field" for="reason"><strong>处理理由（必填）</strong><small>请说明取舍，例如总作业差异或窗口风险。演示中请勿填写个人信息。</small><textarea id="reason" rows="3" maxlength="500" ${selectable ? "" : "disabled"}></textarea></label>
+    <p class="error" id="decision-error" role="alert"></p><div class="action-row"><a class="button" href="#detail/${task.id}">返回证据</a><button type="submit" class="primary" ${selectable ? "" : "disabled"}>检查并确认</button></div></form></div>`;
+  main.querySelector("#decision-form").addEventListener("submit", event => {
+    event.preventDefault();
+    if (saving) return;
+    const side = new FormData(event.currentTarget).get("choice");
+    const reason = main.querySelector("#reason").value.trim();
+    const error = main.querySelector("#decision-error");
+    if (!side || !task.valid[side]) {
+      error.textContent = "请选择一个可用方案。";
+      return;
+    }
+    if (!reason) {
+      error.textContent = "请填写处理理由。";
+      main.querySelector("#reason").focus();
+      return;
+    }
+    error.textContent = "";
+    draft = { task, side, reason };
+    document.querySelector("#confirm-detail").textContent = `${task.title} · ${choiceLabel(side)}\n理由：${reason}\n${side === "suggested" && task.new_risk > 0 ? `你正在采用有 ${task.new_risk} 个新增模拟风险包裹的建议方案。\n` : ""}此版本确认后不能改判。`;
+    dialog.returnValue = "";
+    dialog.showModal();
+  });
+}
+
+dialog.addEventListener("close", async () => {
+  document.querySelector("#confirm-detail").textContent = "";
+  if (dialog.returnValue === "save" && draft && !saving) {
+    const { task, side, reason } = draft;
+    draft = null;
+    saving = true;
+    const form = main.querySelector("#decision-form");
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      await request("/api/decisions", {task: task.id, revision: task.revision, side, reason});
+      await refresh();
+      savedNotice = `已保存情景 ${safe(task.id)} · ${choiceLabel(side)}。可回看依据或导出记录。`;
+      location.hash = "history";
+    } catch (error) {
+      form.querySelector("#decision-error").textContent = error.message;
+    } finally {
+      saving = false;
+      submit.disabled = false;
+    }
+  }
+  draft = null;
+});
+
+function download(task, record) {
+  const {evidence, ...decision} = record;
+  const data = { simulation: "独立情景复核，不触发发车", type: snapshot.mode === "demo" ? "review_session_demo_decision" : "local_review_decision", decision, evidence };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `配送复核-${task.id}-${record.revision.slice(0, 8)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function renderHistory() {
+  const finished = [...snapshot.records].sort((a, b) => b.at.localeCompare(a.at));
+  main.innerHTML = `<div class="page-head"><div><h1>历史决策</h1><p>${snapshot.mode === "local" ? "本地已保存的人工决定及当时依据。" : "仅展示本次会话的决定，关闭标签页后清除。"}各情景独立记录，不触发发车。</p></div><a class="button" href="#queue">返回工作台</a></div>
+    <div class="toolbar"><label>查找任务或路线 <input id="history-query" type="text"></label><label>最终方案 <select id="history-choice"><option value="">全部</option><option value="historical">保留历史</option><option value="suggested">采用建议</option></select></label></div><div class="stack" id="history-rows"></div>`;
+  if (savedNotice) main.insertAdjacentHTML("afterbegin", `<p class="notice ok" role="status">${savedNotice}</p>`);
+  savedNotice = "";
+  const rows = main.querySelector("#history-rows");
+  function filterHistory() {
+    const query = main.querySelector("#history-query").value.trim().toLowerCase();
+    const side = main.querySelector("#history-choice").value;
+    const visible = finished.filter(record => (!side || record.side === side) &&
+      [record.task_id, record.evidence.title, record.evidence.route_id].some(value => value.toLowerCase().includes(query)));
+    rows.innerHTML = visible.length ? visible.map(record => {
+      const task = record.evidence;
+      return `<article class="panel decision-card">
+      <div class="section-head"><h2>${safe(task.title)}</h2>${span(choiceLabel(record.side), "ok")}</div>
+      <p>${scenario(task)}</p><p><strong>理由：</strong>${safe(record.reason)}</p><p class="source">${safe(task.version)} · ${safe(record.at.slice(0, 19).replace("T", " "))} UTC · ${snapshot.mode === "demo" ? "本次演示决策" : "本地复核决定"}</p>
+      <div class="action-row"><a class="button" href="#archive/${record.revision}">回看当时依据</a><button type="button" data-export="${record.revision}">导出 JSON</button></div></article>`;
+    }).join("") : '<section class="panel empty">没有符合条件的决定。请清空筛选或先到工作台完成一次选择。</section>';
+    rows.querySelectorAll("[data-export]").forEach(button => button.addEventListener("click", () => {
+      const record = finished.find(item => item.revision === button.dataset.export);
+      download(record.evidence, record);
+    }));
+  }
+  main.querySelector("#history-query").addEventListener("input", filterHistory);
+  main.querySelector("#history-choice").addEventListener("change", filterHistory);
+  filterHistory();
+}
+
+function render() {
+  const [page, id] = location.hash.slice(1).split("/");
+  const task = snapshot?.cases.find(item => item.id === id);
+  if (page !== "detail" || previousQuestion?.revision !== task?.revision) previousQuestion = null;
+  const history = page === "history" || page === "archive";
+  document.querySelector(`#nav-${history ? "history" : "queue"}`).setAttribute("aria-current", "page");
+  document.querySelector(`#nav-${history ? "queue" : "history"}`).removeAttribute("aria-current");
+  if (!snapshot) return;
+  if (page === "archive") {
+    const record = snapshot.records.find(item => item.revision === id);
+    if (record) renderDetail(record.evidence, true);
+    else renderHistory();
+  } else if (history) renderHistory();
+  else if (page === "detail" && task) renderDetail(task);
+  else if (page === "decision" && task) renderDecision(task);
+  else renderQueue();
+  main.focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+
+async function boot() {
+  main.innerHTML = '<p role="status">正在加载配送任务…</p>';
+  try {
+    await refresh();
+    render();
+  } catch (error) {
+    main.innerHTML = '<div class="notice block" role="alert"></div><button id="retry">重试</button>';
+    main.querySelector("[role=alert]").textContent = error.message;
+    main.querySelector("#retry").addEventListener("click", boot);
+  }
+}
+
+window.addEventListener("hashchange", render);
+boot();
+</script></body>
+</html>

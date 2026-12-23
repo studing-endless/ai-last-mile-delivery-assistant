@@ -101,6 +101,12 @@ def build_document(docs: Path = DOCS) -> str:
         f'<script id="portfolio-data" type="application/json">{data}</script>'
         f'<script type="module">{module}</script><script>{_CHILD}</script>'
     )
+    # The sandboxed Streamlit iframe cannot resolve Pages-relative files.
+    before, marker, after = page.partition("<!--review-preview-->")
+    if marker:
+        page = before + after.split("<!--end-review-preview-->")[-1]
+        page = page.replace('href="./review/index.html">体验配送方案复核', 'href="#studio">体验配送方案分析')
+        page = page.replace("离线模拟 · 复核决定仅存本次会话", "只读作品集 · 预计算离线模拟")
     return (page.replace(_STYLESHEET, f"<style>{stylesheet}</style>", 1)
             .replace(_MODULE, scripts, 1)
             .replace(_WORKBENCH_LINK, f'href="{PAGES_URL}"', 1)
