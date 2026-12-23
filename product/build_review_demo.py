@@ -14,7 +14,7 @@ def build():
     version = source["dataset_version"]
     tasks = [prepare_task(t, version) for t in source["cases"]]
     state = dict(dataset_version=version, cases=tasks, queue=queue(tasks, []),
-                 historical_ai=source["historical_ai"])
+                 mode="demo")
     data = json.dumps(state, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")
     html = read("index.html")
     start, end = html.index("<link"), html.index("</head>")

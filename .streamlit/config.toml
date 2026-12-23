@@ -1,9 +1,9 @@
 [theme]
 base = "light"
-primaryColor = "#2455C3"
-backgroundColor = "#FAFBFE"
+primaryColor = "#1D5E49"
+backgroundColor = "#F4F6F1"
 secondaryBackgroundColor = "#EEF3FA"
-textColor = "#182B47"
+textColor = "#18362C"
 borderColor = "#DBE4F0"
 dataframeHeaderBackgroundColor = "#EDF3FC"
 showWidgetBorder = true

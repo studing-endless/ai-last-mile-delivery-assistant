@@ -104,7 +104,7 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                     self.reply(200, file.read_bytes(), mime)
                 elif self.path == "/api/state":
                     _, history, cookie = self.session()
-                    self.reply(200, {"cases": tasks, "historical_ai": source["historical_ai"], "mode": mode,
+                    self.reply(200, {"cases": tasks, "mode": mode,
                                      "records": history, "queue": queue(tasks, history)}, cookie=cookie)
                 else:
                     raise ReviewError(404, "找不到该页面。")
@@ -136,7 +136,7 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                     self.reply(200, record, cookie=cookie)
                 else:
                     if mode != "local":
-                        raise ReviewError(403, "只读演示使用快照检索和历史 AI 回放。")
+                        raise ReviewError(403, "只读演示使用快照检索。")
                     if payload.get("revision") != task["revision"]:
                         raise ReviewError(409, "请重新打开当前证据版本。")
                     started = monotonic()

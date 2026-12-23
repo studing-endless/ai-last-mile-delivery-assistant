@@ -126,8 +126,10 @@ function assistant(task) {
     <div class="chips"><button type="button" data-question="time">总作业为什么变化？</button><button type="button" data-question="risk">新增了哪些风险？</button></div>
     <form class="ask" id="ask"><label class="sr-only" for="question">询问当前任务</label><input id="question" type="text" maxlength="200" placeholder="查询等待或窗口风险"><button type="submit">${local ? "询问模型" : "查询"}</button></form>
     <div id="answer" aria-live="polite"></div>
-    ${task.id === "B" ? `<details class="source"><summary>历史真实调用回放 · GLM · 非实时</summary><dl><dt>原问题</dt><dd>${safe(snapshot.historical_ai.question)}</dd><dt>模型原答</dt><dd>${safe(snapshot.historical_ai.model_answer)}</dd><dt>应用检查</dt><dd>${safe(snapshot.historical_ai.application_check)}</dd><dt>当次展示</dt><dd>${safe(snapshot.historical_ai.displayed_answer)}</dd></dl></details>` : ""}
-    <p class="source">${local ? "快捷问题直接读取快照。仅提交自定义问题时按本地配置调用模型，请勿输入私人信息。" : "复核和选择由你完成。公开演示不请求模型服务。"}</p></section>`;
+    <label for="draft-report">复核报告草稿 · 可编辑，不自动保存</label>
+    <textarea id="draft-report" rows="7"></textarea>
+    <small>查询会更新草稿，修改后请先复制保留。最终选择需本人确认。</small>
+    <p class="source">${local ? "快捷问题直接读取快照。仅提交自定义问题时按本地配置调用模型，请勿输入私人信息。" : "复核和选择由你完成。公开演示不请求模型服务。"}</p>${local ? "" : '<a class="button" href="https://ai-last-mile-assistant.streamlit.app/" target="_blank" rel="noopener">服务端工作台 · 实时能力以配置为准 ↗</a>'}</section>`;
 }
 
 function explain(task, intent) {
@@ -154,7 +156,10 @@ function renderDetail(task, archived = false) {
     <tr><td>预计返回</td><td>${stamp(task.returns?.historical, task.date)}</td><td>${stamp(task.returns?.suggested, task.date)}</td><td>—</td></tr></tbody></table></div><p class="source">总作业 = 行驶（含返程）+ 包裹计划服务合计 + 等待。预计返回是到站时刻，窗口风险按服务开始估计，不代表实际迟到。</p></section>
     ${evidence(task)}<details class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">原始路线 ${safe(task.route_id)} · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0</p>${task.history_review ? `<p class="source">来源中的历史审核：已驳回。此状态来自旧记录。</p>` : ""}</details></div>${archived ? "" : assistant(task)}</div>`;
   if (archived) return;
+  const report = main.querySelector("#draft-report");
+  report.value = task.version + " · 离线模拟 · " + task.source + "\n" + explain(task,"time") + "\n" + explain(task,"risk") + "\n人工意见：";
   function respond(intent) {
+    report.value = task.version + " · 固定查询 · " + task.source + "\n" + explain(task,intent) + "\n人工意见：";
     document.querySelector("#answer").innerHTML = `<div class="answer">${safe(explain(task, intent))}<p class="source">依据：当前任务 ${safe(task.version)} · ${safe(task.source)}</p></div>`;
   }
   main.querySelectorAll("[data-question]").forEach(button => button.addEventListener("click", () => respond(button.dataset.question)));
@@ -171,6 +176,7 @@ function renderDetail(task, archived = false) {
         const previous = previousQuestion?.revision === task.revision ? previousQuestion : null;
         const result = await request("/api/assistant", {task: task.id, revision: task.revision, question, previous});
         if (output.isConnected && result.focus) previousQuestion = {revision: task.revision, question, focus: result.focus};
+        report.value = result.answer;
         const lead = result.answer_origin === "verified_tool_fallback" ? "应用根据已核对的工具结果汇总。" : "";
         output.innerHTML = `<div class="answer">${lead ? `<p>${safe(lead)}</p>` : ""}${safe(result.answer).replaceAll("\n", "<br>")}<p class="source">${safe(result.source?.source || "当前任务")} · ${safe(result.source?.dataset_version || result.source?.version || task.version)}${result.model ? ` · ${safe(result.model)}` : ""}${result.requests ? ` · ${result.requests} 次模型请求` : ""}</p></div>`;
       } catch (error) {

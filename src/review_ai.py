@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
-from .ai_assistant import MAX_TOOL_CALLS, REQUEST_TIMEOUT_SECONDS
+MAX_TOOL_CALLS, REQUEST_TIMEOUT_SECONDS = 4, 20
 from .review_service import TIMES, ReviewError, encode, queue
 
 
@@ -34,15 +34,12 @@ SYSTEM = (
 
 def config(root: Path):
     load_dotenv(root / ".env", override=False, interpolate=False)
-    provider = os.environ.get("REVIEW_AI_PROVIDER", "deepseek").lower()
-    prefix = {"deepseek": "DEEPSEEK", "glm": "ZHIPU"}.get(provider)
-    if prefix is None:
-        return None
-    key, model = (os.environ.get(f"{prefix}_{field}", "").strip() for field in ("API_KEY", "MODEL"))
-    base = os.environ.get(f"{prefix}_BASE_URL", "").strip()
+    provider, prefix = "deepseek", "DEEPSEEK"
+    key, model = os.environ.get("DEEPSEEK_API_KEY", "").strip(), "deepseek-flash"
+    base = os.environ.get(f"{prefix}_BASE_URL", "https://api.deepseek.com").strip()
     try:
         url = urlsplit(base)
-        host = {"deepseek": "api.deepseek.com", "glm": "open.bigmodel.cn"}[provider]
+        host = "api.deepseek.com"
         if (not key or not model or url.scheme != "https" or url.hostname != host or url.username or
                 url.query or url.fragment or url.port not in (None, 443)):
             return None
@@ -221,14 +218,7 @@ def answer(client, model, provider, question, task, tasks, records, *, previous=
 
 def live_answer(root, question, task, tasks, records, *, previous=None):
     settings = config(root)
-    if settings is None:
-        raise ReviewError(503, "本地 AI 未配置。仍可用快捷检索及人工复核。")
-    from openai import OpenAI
-
-    provider, model, base, key = settings
-    try:
-        client = OpenAI(api_key=key, base_url=base, timeout=REQUEST_TIMEOUT_SECONDS, max_retries=0)
-    except Exception:
-        raise ReviewError(503, "模型客户端无法初始化。你仍可继续人工复核。") from None
-    with closing(client):
-        return answer(client, model, provider, question, task, tasks, records, previous=previous)
+    if not settings:
+        raise ReviewError(503, "请配置 DeepSeek，仍可直接查证。")
+    from .advisor import consult
+    return consult(settings[-1], question, task, tasks, records, previous)

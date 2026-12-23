@@ -17,7 +17,7 @@
 | AI 工具与证据补查 | 智谱 GLM，OpenAI SDK 的 Chat Completions。三个只读工具查单路线的保存列表、单运行详情或对比。应用按 run_id 取本轮证据、对四类时间字段做轻量核对，必要时补查并明示人工审批边界 | 没有批次查询、站点诊断或包裹级风险查询；证据检查只覆盖部分可解析的时间语义和场景，不构成全面事实校验。模型配置、供应商提示、错误分类和评估入口仍绑定智谱 |
 | 部署与演示 | GitHub Pages 静态作品集；Streamlit 缺任一原始文件时嵌入 V3，资源异常由服务端切回 D4；网页展示三个预计算案例及公开 AI 历史证据 | 公开模式没有实时任务池、持久决策或实时问答。本次未确认线上浏览器完整加载，详见复测记录 |
 
-实现入口见 [Streamlit 工作台](../app.py)、[装配任务](../src/delivery_task.py)、[求解器](../src/route_optimizer.py)、[时程模拟](../src/schedule_evaluator.py)、[SQLite](../src/planning_db.py)、[导出](../src/planning_report.py)、[只读工具](../src/ai_tools.py)、[证据检查](../src/ai_evidence.py)、[静态站文档](../docs/static-site.md)。
+实现入口见 [Streamlit 工作台](../app.py)、[装配任务](../src/delivery_task.py)、[求解器](../src/route_optimizer.py)、[时程模拟](../src/schedule_evaluator.py)、[SQLite](../src/planning_db.py)、[导出](../src/planning_report.py)、[只读工具](https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/be819920a10bfc51aa40ce5d1429312ae2acd667/src/ai_tools.py)、[证据检查](https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/be819920a10bfc51aa40ce5d1429312ae2acd667/src/ai_evidence.py)、[静态站文档](https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/be819920a10bfc51aa40ce5d1429312ae2acd667/docs/static-site.md)。
 
 ## 2. 历史结果与数据口径
 

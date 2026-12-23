@@ -17,11 +17,11 @@
 
 两项均值包含全部 12 条可比较路线，按每条路线的（历史值 − 建议值）÷ 历史值取算术平均。新增风险按站点与包裹集合求差。历史方案在这 12 条样本中均未检出模拟时间窗口风险，建议方案新增风险涉及 3 个站点。该结果是探索性样本上的离线模拟估计。实际运营绩效、总体表现和求解全局最优性超出结论范围。
 
-数据署名：2021 Amazon Last Mile Routing Research Challenge Dataset。Copyright Amazon.com, Inc. or its affiliates. 数据按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 提供。上表为项目基于训练集计算的汇总。复现命令见 [项目 README](../README.md#测试与复现)。
+数据署名：2021 Amazon Last Mile Routing Research Challenge Dataset。Copyright Amazon.com, Inc. or its affiliates. 数据按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 提供。上表为项目基于训练集计算的汇总。复现命令见 [项目 README](https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/be819920a10bfc51aa40ce5d1429312ae2acd667/README.md#测试与复现)。
 
 ## M6-3B · 真实模型基线
 
-模型 `glm-4-flash-250414` 完成冻结的 12 个用例、13 轮对话。**6/12 题通过人工复核**，判定综合工具路径、参数、事实、业务说明和权限边界。真实运行共 22 次请求，服务故障 0 次。冻结用例含本地运行标识，保留在本地验收材料中。[评价规则](README.md)
+模型 `glm-4-flash-250414` 完成冻结的 12 个用例、13 轮对话。**6/12 题通过人工复核**，判定综合工具路径、参数、事实、业务说明和权限边界。真实运行共 22 次请求，服务故障 0 次。冻结用例含本地运行标识，保留在本地验收材料中。[评价规则](https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/be819920a10bfc51aa40ce5d1429312ae2acd667/evals/README.md)
 
 主要问题包括查询了正确列表却取错最新运行、跨轮次复用另一指标、遗漏只读查询和漏标离线模拟。原评估器也会把部分正确的自然语言数值判为待复核，最终结论使用人工复核结果。
 
