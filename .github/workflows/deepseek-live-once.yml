@@ -1,0 +1,68 @@
+name: One-time DeepSeek product validation
+on:
+  push:
+    branches:
+      - 'validation/deepseek-live-20261223'
+permissions:
+  contents: read
+concurrency:
+  group: one-time-deepseek-live-20261223
+  cancel-in-progress: false
+jobs:
+  validation:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install only the test dependencies
+        run: python -m pip install --disable-pip-version-check ijson==3.6.0 openai==3.48.0 python-dotenv==1.2.4
+      - name: Reproduce public historical case and test calculation
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          WHAT_IF_REPO: ${{ github.workspace }}
+          WHAT_IF_DATA: ${{ runner.temp }}/delivery-case-b
+        run: |
+          python validation/deepseek/fetch_case_b.py "$WHAT_IF_DATA"
+          python validation/deepseek/test_what_if.py
+      - name: Execute up to eight genuine DeepSeek calls with no retries
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_TEST_API_KEY }}
+          PYTHONPATH: ${{ github.workspace }}
+          WHAT_IF_DATA: ${{ runner.temp }}/delivery-case-b
+        run: |
+          set +e
+          python validation/deepseek/deepseek_live_check.py --repo "$GITHUB_WORKSPACE" --data "$WHAT_IF_DATA" --output "$RUNNER_TEMP/deepseek_live_results.json"
+          result=$?
+          set -e
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          dst = Path(os.environ["RUNNER_TEMP"]) / "deepseek_live_results.json"
+          if dst.exists():
+              key = os.environ.get("DEEPSEEK_API_KEY", "")
+              txt = dst.read_text(encoding="utf-8")
+              if key:
+                  txt = txt.replace(key, "[REDACTED]")
+              dst.write_text(txt, encoding="utf-8")
+              obj = json.loads(txt)
+              print("RESULT_JSON_START")
+              for row in obj["results"]:
+                  # Only data from public historical simulation and verified structured output.
+                  row.pop("tool_result", None)
+                  print(json.dumps(row, ensure_ascii=False))
+              print("RESULT_JSON_END")
+          PY
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deepseek-live-results
+          path: ${{ runner.temp }}/deepseek_live_results.json
+          if-no-files-found: ignore
+          retention-days: 3
