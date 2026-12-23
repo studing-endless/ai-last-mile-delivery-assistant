@@ -138,7 +138,52 @@ def queue(tasks, records):
             "completed": len(tasks) - len(pending)}
 
 
-def new_decision(task, revision, side, reason):
+def evidence_request(task):
+    """Request exact missing evidence; the request itself never authorizes a decision."""
+    return {"task": task["id"], "base_revision": task["revision"], "route_id": task["route_id"],
+            "date": task["date"], "required": ["expected_stops", "departure", "returns", "proof", "risk", "waiting"],
+            "summary": {key: task[key] for key in ("historical", "suggested", "new_risk", "new_risk_stops")},
+            "note": "仅请求当次同路线、同两套方案的可追溯记录；不要编造明细。"}
+
+
+def supplement_task(task, revision, evidence, source):
+    """Local-only structural check of human-supplied evidence, not source authenticity."""
+    if revision != task["revision"]:
+        raise ReviewError(409, "补证请求已过期，请重新打开当前任务。")
+    if task["valid"]["suggested"]:
+        raise ReviewError(422, "该任务已有可核对证据，不需要补证。")
+    keys = set(evidence_request(task)["required"])
+    if not isinstance(evidence, dict) or set(evidence) != keys:
+        raise ReviewError(422, "请按补证清单提供全部字段，不允许替换任务身份或汇总数字。")
+    if not isinstance(source, str) or not source.strip() or len(source.strip()) > 500:
+        raise ReviewError(422, "请说明证据来源，最多 500 字。")
+    # Only these six raw fields can change; both original summaries remain immutable.
+    derived = {"dataset_version", "revision", "valid", "issues", "deltas", "new_risk_station_count"}
+    raw = {k: v for k, v in task.items() if k not in derived}
+    raw.update(evidence)
+    raw.update(version=task["version"] + " · 补证", source=task["source"] + " | 人工提供：" + source.strip(),
+               block_reason=None, title=task["id"] + " · 补证后复核")
+    try:
+        result = prepare_task(raw, task["dataset_version"])
+        if not all(result["valid"].values()) or not isinstance(result["waiting"], list):
+            raise ValueError("incomplete evidence")
+        # Only comparable waiting witnesses are accepted; every nonzero change must reconcile.
+        rows = result["waiting"]
+        if len({r["stop"] for r in rows}) != len(rows):
+            raise ValueError("duplicate waiting stop")
+        for r in rows:
+            if r["stop"] not in result["expected_stops"] or any(type(r[k]) not in (int, float) or not isfinite(r[k]) or r[k] < 0 for k in ("historical","suggested")):
+                raise ValueError("invalid waiting witness")
+            if abs((timestamp(r["service"])-timestamp(r["arrival"])).total_seconds()-r["suggested"]) > float(TOLERANCE):
+                raise ValueError("waiting time mismatch")
+        if abs(sum(r["suggested"]-r["historical"] for r in rows)-result["deltas"]["waiting_seconds"]) > float(TOLERANCE):
+            raise ValueError("waiting delta mismatch")
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        raise ReviewError(422, "补证未通过：请核对站序、同源时程、风险对象及等待差值；原任务仍受阻。") from None
+    return result
+
+
+def new_decision(task, revision, side, reason, report=None, report_confirmed=False):
     if revision != task["revision"]:
         raise ReviewError(409, "该任务的证据版本已变化，请返回工作台重新核对。")
     if not isinstance(side, str):
@@ -147,12 +192,17 @@ def new_decision(task, revision, side, reason):
         raise ReviewError(422, task["issues"].get(side) or "请选择一个可用方案。")
     if not isinstance(reason, str) or not reason.strip() or len(reason.strip()) > 500:
         raise ReviewError(422, "请填写处理理由，最多 500 字。")
-    return {"task_id": task["id"], "version": task["version"], "revision": revision, "side": side,
-            "reason": reason.strip(), "at": datetime.now(UTC).isoformat(), "evidence": task}
+    record = {"task_id": task["id"], "version": task["version"], "revision": revision, "side": side,
+              "reason": reason.strip(), "at": datetime.now(UTC).isoformat(), "evidence": task}
+    if report is not None:
+        if not isinstance(report, str) or not report.strip() or len(report.strip()) > 3000 or report_confirmed is not True:
+            raise ReviewError(422, "交接报告须人工审核并确认，最多 3000 字。")
+        record["reviewed_report"] = report.strip()
+    return record
 
 
 def keep_first(existing, record):
-    if existing["side"] == record["side"] and existing["reason"] == record["reason"]:
+    if existing["side"] == record["side"] and existing["reason"] == record["reason"] and existing.get("reviewed_report") == record.get("reviewed_report"):
         return existing
     raise ReviewError(409, "此版本已有最终决定，请在历史中查看。")
 
@@ -163,10 +213,22 @@ class DecisionStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS review_decisions (revision TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS review_supplements (task_id TEXT PRIMARY KEY, base_revision TEXT NOT NULL, payload TEXT NOT NULL)")
 
     def list(self):
         with closing(sqlite3.connect(self.path)) as db:
             return [json.loads(payload) for (payload,) in db.execute("SELECT payload FROM review_decisions")]
+
+    def supplements(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            return [(base, json.loads(payload)) for base, payload in db.execute("SELECT base_revision,payload FROM review_supplements")]
+
+    def save_supplement(self, original, task):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM review_supplements WHERE task_id=?", (task["id"],)).fetchone():
+                raise ReviewError(409, "该任务已补证，请重新加载。")
+            db.execute("INSERT INTO review_supplements VALUES (?, ?, ?)", (task["id"], original["revision"], encode(task)))
 
     def save(self, record):
         with closing(sqlite3.connect(self.path)) as db, db:

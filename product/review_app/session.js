@@ -11,12 +11,17 @@ window.reviewSession = (url, input) => {
     decisions = [];
   }
   const matches = (task, d) => d?.revision === task.revision && ["historical","suggested"].includes(d.side)
-    && task.valid[d.side] && typeof d.reason === "string" && d.reason.trim() && d.reason.length <= 500;
+    && task.valid[d.side] && typeof d.reason === "string" && d.reason.trim() && d.reason.length <= 500
+    && (d.reviewed_report == null || (typeof d.reviewed_report === "string" && d.reviewed_report.trim() && d.reviewed_report.length <= 3000));
   if (url === "/api/decisions") {
     const task = cases.find(t => t.id === input.task);
     if (!task || !matches(task,input) || decisions.some(d => d.revision === task.revision))
       throw Error("此版本已确认或不可选择，请刷新并核对。");
-    decisions.push({revision:task.revision,side:input.side,reason:input.reason,at:new Date().toISOString()});
+    if(input.report!=null && (input.report_confirmed!==true || typeof input.report!=="string" || !input.report.trim() || input.report.trim().length>3000))
+      throw Error("交接报告须先人工审核。");
+    const record={revision:task.revision,side:input.side,reason:input.reason,at:new Date().toISOString()};
+    if(input.report!=null) record.reviewed_report=input.report.trim();
+    decisions.push(record);
     try { sessionStorage.setItem(key,JSON.stringify(decisions)); }
     catch { throw Error("未保存。请检查浏览器会话存储权限。"); }
     return;

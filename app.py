@@ -9,7 +9,7 @@ from time import monotonic
 import streamlit as st
 
 from src.advisor import consult
-from src.review_service import prepare_task, queue, new_decision, ReviewError
+from src.review_service import prepare_task, queue, new_decision, ReviewError, evidence_request
 from src.review_ai import query_tool, evidence_text
 
 st.set_page_config(page_title="AI配送方案复核助手",layout="wide")
@@ -61,6 +61,8 @@ rev=task["revision"]
 st.caption(task["source"]+" · "+task["version"])
 if task["block_reason"]:
     st.error(task["block_reason"]+" 请先补齐同版本资料。")
+    st.download_button("下载补证交接清单",json.dumps(evidence_request(task),ensure_ascii=False,indent=2),f"evidence-{code}.json")
+    st.caption("公开会话仅导出请求；本地工作台可校验并导入人工找回的证据。")
 elif task["new_risk"] or task["deltas"]["total_operation_seconds"]>0:
     st.warning("请先核对新增风险或总作业增加的原因，再选择。")
 a,b=st.columns(2)
@@ -68,6 +70,11 @@ with a:
     st.subheader("复核依据")
     st.table([{"离线估计":label,"历史":str(task["historical"][k]),"建议":str(task["suggested"][k])} for k,label in
         [("driving_seconds","行驶秒"),("planned_service_time_seconds_sum","计划服务秒"),("waiting_seconds","等待秒"),("total_operation_seconds","总作业秒"),("risk_package_count","风险包裹")]])
+    import pandas as pd
+    segments={"行驶":"driving_seconds","计划服务":"planned_service_time_seconds_sum","等待":"waiting_seconds"}
+    if all(task[side].get(k) is not None for side in ("historical","suggested") for k in segments.values()):
+        st.bar_chart(pd.DataFrame({"历史": {label:task["historical"][k] for label,k in segments.items()},
+                                   "建议": {label:task["suggested"][k] for label,k in segments.items()}}).T, horizontal=True,stack=True)
     for n in ("compare_task","inspect_windows"):
         st.text(evidence_text(n,query_tool(n,task,tasks,records)))
     options=[s for s in ("historical","suggested") if task["valid"][s]]
@@ -75,10 +82,12 @@ with a:
         with st.form("decide"+code):
             side=st.radio("最终方案",options,index=None,format_func=lambda x:"保留历史" if x=="historical" else "采用建议")
             reason=st.text_area("填写取舍理由，不含个人信息",max_chars=500)
+            review_report=st.text_area("可选交接报告（复制草稿后人工审核）",max_chars=3000)
+            report_checked=st.checkbox("确认交接报告已人工审核，同时归档")
             confirm=st.checkbox("确认已核对风险，本版本不可改判")
             if st.form_submit_button("确认记录") and confirm:
                 try:
-                    records.append(new_decision(task,rev,side,reason))
+                    records.append(new_decision(task,rev,side,reason,review_report if report_checked else None,report_checked))
                     st.rerun()
                 except ReviewError:
                     st.warning("请选择可用方案并填写理由。")
@@ -109,5 +118,7 @@ with b:
 st.subheader("本次会话决定")
 for r in records:
     st.text(r["version"]+" · "+("保留历史" if r["side"]=="historical" else "采用建议")+" · "+r["reason"])
+    if r.get("reviewed_report"):
+        st.text(r["reviewed_report"])
     st.download_button("导出选择与当时证据 "+r["task_id"],json.dumps(r,ensure_ascii=False,indent=2),r["task_id"]+".json")
 st.caption("Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0 · 非商业学习演示")

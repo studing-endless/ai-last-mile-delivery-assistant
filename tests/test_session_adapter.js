@@ -1,0 +1,22 @@
+/* Offline static session regression, no browser or model network calls. Run node tests/test_session_adapter.js. */
+const fs = require("node:fs");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+const html = fs.readFileSync("docs/review/index.html", "utf8");
+const start = html.indexOf("const publicReview = ");
+assert.ok(start >= 0);
+const js = html.slice(start, html.indexOf('"use strict";', start));
+const store = new Map();
+const context = vm.createContext({window:{}, sessionStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
+vm.runInContext(js,context);
+const request = context.window.reviewSession, state=request("/api/state");
+const b=state.cases.find(t=>t.id==="B"), c=state.cases.find(t=>t.id==="C");
+const choice={task:"B",revision:b.revision,side:"historical",reason:"test"};
+assert.throws(()=>request("/api/decisions",{...choice,report:"未经审核",report_confirmed:false}), /审核/);
+request("/api/decisions",{...choice,report:"已审核报告",report_confirmed:true});
+const after=request("/api/state");
+assert.equal(after.records[0].reviewed_report,"已审核报告");
+assert.equal(after.queue.completed,1);
+assert.throws(()=>request("/api/decisions",{task:"C",revision:c.revision,side:"historical",reason:"强行通过"}),/不可选择/);
+assert.throws(()=>request("/api/evidence",{}),/仅支持/);
+console.log("Static session adapter regression passed");

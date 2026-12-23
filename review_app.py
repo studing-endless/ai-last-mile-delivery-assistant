@@ -13,7 +13,7 @@ from threading import Lock
 from time import monotonic
 
 from src.review_ai import live_answer
-from src.review_service import DecisionStore, ReviewError, encode, keep_first, new_decision, prepare_task, queue
+from src.review_service import DecisionStore, ReviewError, encode, keep_first, new_decision, prepare_task, queue, supplement_task
 
 
 ROOT = Path(__file__).resolve().parent
@@ -60,9 +60,13 @@ class Sessions:
 def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_decisions.sqlite3", snapshot_path=ASSETS / "snapshot.json"):
     source = json.loads(snapshot_path.read_text(encoding="utf-8"))
     tasks = [prepare_task(case, source["dataset_version"]) for case in source["cases"]]
-    by_id = {task["id"]: task for task in tasks}
     session_store = Sessions() if mode == "demo" else None
     database = DecisionStore(db_path) if mode == "local" else None
+    if database:
+        overrides = {task["id"]: (base, task) for base, task in database.supplements()}
+        tasks = [overrides[t["id"]][1] if t["id"] in overrides and overrides[t["id"]][0] == t["revision"] else t for t in tasks]
+    by_id = {task["id"]: task for task in tasks}
+    task_lock = Lock()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -118,10 +122,10 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                 self.check_host()
                 if self.headers.get("Origin") != f"http://{self.headers['Host']}":
                     raise ReviewError(403, "请求来源无效，请从本工作台提交。")
-                if self.path not in ("/api/decisions", "/api/assistant"):
+                if self.path not in ("/api/decisions", "/api/assistant", "/api/evidence"):
                     raise ReviewError(404, "找不到该操作。")
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= 10000 or self.headers.get_content_type() != "application/json":
+                if not 0 < length <= (128000 if self.path == "/api/evidence" else 20000) or self.headers.get_content_type() != "application/json":
                     raise ReviewError(400, "提交格式不正确。")
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload, dict) or not isinstance(payload.get("task"), str):
@@ -130,9 +134,21 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                 if task is None:
                     raise ReviewError(404, "该复核任务不存在。")
                 records, history, cookie = self.session()
-                if self.path == "/api/decisions":
-                    record = new_decision(task, payload.get("revision"), payload.get("side"), payload.get("reason"))
-                    record = session_store.save(records, record) if session_store else database.save(record)
+                if self.path == "/api/evidence":
+                    if mode != "local":
+                        raise ReviewError(403, "公开演示仅可导出补证清单，不能导入证据。")
+                    with task_lock:
+                        task = by_id[task["id"]]
+                        updated = supplement_task(task, payload.get("revision"), payload.get("evidence"), payload.get("source"))
+                        database.save_supplement(task, updated)
+                        tasks[tasks.index(task)] = updated
+                        by_id[task["id"]] = updated
+                    self.reply(200, {"revision": updated["revision"], "version": updated["version"]})
+                elif self.path == "/api/decisions":
+                    with task_lock:
+                        task = by_id[task["id"]]
+                        record = new_decision(task, payload.get("revision"), payload.get("side"), payload.get("reason"), payload.get("report"), payload.get("report_confirmed"))
+                        record = session_store.save(records, record) if session_store else database.save(record)
                     self.reply(200, record, cookie=cookie)
                 else:
                     if mode != "local":

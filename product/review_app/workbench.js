@@ -29,6 +29,7 @@ const fields = [
 let filter = "all";
 let saving = false;
 let previousQuestion = null;
+const reportDrafts = new Map();
 
 async function request(url, data) {
   if (window.reviewSession) return window.reviewSession(url, data);
@@ -115,20 +116,26 @@ function evidence(task) {
     <p class="muted">建议到达 ${stamp(row.arrival, task.date)} · 服务开始 ${stamp(row.service, task.date)}</p></article>`).join("") : "双侧回放未发现站点等待变化。";
   const risks = task.risk === null ? "未保存可核对的包裹、站点与窗口明细。" : task.risk.length ? task.risk.map(row => `<article class="evidence-card"><strong>${safe(row.stop)} · ${safe(row.package)}</strong> · ${row.reason === "after_window" ? "预计超出窗口结束" : "预计早于窗口开始"}
     <p>窗口 ${stamp(row.window[0], task.date)} — ${stamp(row.window[1], task.date)}</p><p class="muted">历史开始 ${stamp(row.historical_service, task.date)} · 建议开始 ${stamp(row.service, task.date)}</p></article>`).join("") : "经本次离线回放核对，没有新增风险包裹。";
-  return `<section class="panel stack"><h2>差异证据</h2><details ${task.id === "B" ? "open" : ""}><summary>主要等待站点</summary><div class="evidence-list">${waits}</div></details>
-    <details ${task.new_risk > 0 ? "open" : ""}><summary>新增时间窗口风险${task.new_risk == null ? "" : ` · ${task.new_risk} 个`}</summary><div class="evidence-list">${risks}</div></details>
+  return `<section class="panel stack"><h2>差异证据</h2><details id="evidence-time" ${task.id === "B" ? "open" : ""}><summary>主要等待站点</summary><div class="evidence-list">${waits}</div></details>
+    <details id="evidence-risk" ${task.new_risk > 0 ? "open" : ""}><summary>新增时间窗口风险${task.new_risk == null ? "" : ` · ${task.new_risk} 个`}</summary><div class="evidence-list">${risks}</div></details>
     <small>站点和包裹标识按演示需要脱敏。窗口风险以站点服务开始时间估计。</small></section>`;
 }
 
+function bindEvidenceLinks() {
+  main.querySelectorAll("[data-evidence]").forEach(button=>button.addEventListener("click",()=>{
+    if(button.dataset.evidence==="queue"){location.hash="queue";return;}
+    const el=document.getElementById(button.dataset.evidence);if (!el) return; if(el.tagName==="DETAILS")el.open=true;el.scrollIntoView({block:"center"});el.focus();
+  }));
+}
 function assistant(task) {
   const local = snapshot.mode === "local";
   return `<section class="panel assistant"><h2>AI 辅助</h2><p class="muted">${local ? "本地模型查询 · 离线模拟估计" : "固定查询 · 不调用实时模型"}</p>
     <div class="chips"><button type="button" data-question="time">总作业为什么变化？</button><button type="button" data-question="risk">新增了哪些风险？</button></div>
     <form class="ask" id="ask"><label class="sr-only" for="question">询问当前任务</label><input id="question" type="text" maxlength="200" placeholder="查询等待或窗口风险"><button type="submit">${local ? "询问模型" : "查询"}</button></form>
     <div id="answer" aria-live="polite"></div>
-    <label for="draft-report">复核报告草稿 · 可编辑，不自动保存</label>
+    <label for="draft-report">复核报告草稿 · 人工审核后可随决定归档</label>
     <textarea id="draft-report" rows="7"></textarea>
-    <small>查询会更新草稿，修改后请先复制保留。最终选择需本人确认。</small>
+    <small>草稿自动暂存于此页面会话；新查询会替换草稿。进入方案选择后可审核并附于决定。</small>
     <p class="source">${local ? "快捷问题直接读取快照。仅提交自定义问题时按本地配置调用模型，请勿输入私人信息。" : "复核和选择由你完成。公开演示不请求模型服务。"}</p>${local ? "" : '<a class="button" href="https://ai-last-mile-assistant.streamlit.app/" target="_blank" rel="noopener">服务端工作台 · 实时能力以配置为准 ↗</a>'}</section>`;
 }
 
@@ -144,23 +151,76 @@ function explain(task, intent) {
 
 const metric = (v, key) => v != null && key.includes("seconds") ? `<b>${duration(v)}</b><small>${v} 秒</small>` : fmt(v);
 
+function timeline(task) {
+  const segments = [["driving_seconds","行驶","#267765"],["planned_service_time_seconds_sum","服务","#7a9cbb"],["waiting_seconds","等待","#d88b2c"]];
+  const vals = ["historical","suggested"].flatMap(side => segments.map(([k]) => task[side][k]));
+  if (vals.some(v => typeof v !== "number" || !Number.isFinite(v) || v < 0)) return "";
+  const max = Math.max(...["historical","suggested"].map(side => segments.reduce((a,[k])=>a+task[side][k],0)),1);
+  const row = side => {
+    let x=0;
+    const bars=segments.map(([k,label,color])=>{
+      const w=1000*task[side][k]/max, start=x; x+=w;
+      return `<rect x="${start}" y="0" width="${w}" height="30" fill="${color}"><title>${label} ${duration(task[side][k])}</title></rect>`;
+    }).join("");
+    return `<div class="time-row"><strong>${side==="historical"?"历史":"建议"}</strong><svg viewBox="0 0 1000 30" role="img" aria-label="${side==="historical"?"历史":"建议"}作业时间构成">${bars}</svg><small>${duration(task[side].total_operation_seconds)}</small></div>`;
+  };
+  const gap=task.waiting?.[0];
+  return `<section class="panel time-visual"><h2>用时构成 · 同一比例尺</h2><div class="time-legend"><span>🟩 行驶</span><span>🟦 计划服务</span><span>🟧 等待</span></div>${row("historical")}${row("suggested")}
+    <p class="source">行驶 ${signed(task.deltas.driving_seconds)} 秒　等待 ${signed(task.deltas.waiting_seconds)} 秒　总作业 ${signed(task.deltas.total_operation_seconds)} 秒</p>
+    ${gap ? `<div class="wait-flow"><strong>${safe(gap.stop)} 站</strong><span>预计到达<br>${stamp(gap.arrival,task.date)}</span><span class="waiting-chip">等待 ${duration(gap.suggested)} →</span><span>开始服务<br>${stamp(gap.service,task.date)}</span></div>` : '<p class="source">无可展示的逐站等待变化；不推断缺失时程。</p>'}</section>`;
+}
+function downloadJSON(data, name) {
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const link=document.createElement("a"); link.href=url; link.download=name; link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function supplement(task) {
+  if (!task.block_reason) return "";
+  const local=snapshot.mode==="local";
+  return `<section class="panel stack" id="supplement"><h2>补证交接</h2><p>缺少当次两侧站序、时程及风险对象时，导出请求交给数据提供者。仅有数量或自行填写的理由不能放行。</p>
+    <button id="export-evidence">导出补证清单 JSON</button>
+    ${local?`<form id="supplement-form" class="stack"><label>上传实际找回的证据 JSON <input id="evidence-file" type="file" accept=".json,application/json" required></label><label>可核对的来源（必填）<input id="evidence-origin" maxlength="500" required></label><label><input id="evidence-attested" type="checkbox" required> 已人工核对来源，此文件来自该次两套方案，不是生成或猜测内容。</label><button class="button" type="submit">校验并创建补证版本</button><p id="evidence-confirm" role="status"></p></form>`:"<p class='source'>公开演示只导出缺失清单；本地版可导入真实找回的资料，经结构校验后返回待复核。不生成缺失明细。</p>"}</section>`;
+}
+function bindSupplement(task) {
+  const btn=main.querySelector("#export-evidence");
+  if (!btn) return;
+  btn.addEventListener("click",()=>downloadJSON({task:task.id,base_revision:task.revision,route_id:task.route_id,date:task.date,required:["expected_stops","departure","returns","proof","risk","waiting"],summary:{historical:task.historical,suggested:task.suggested,new_risk:task.new_risk,new_risk_stops:task.new_risk_stops},note:"仅请求同一任务的原始时程证据；不要编造。"},`补证请求-${task.id}.json`));
+  const form=main.querySelector("#supplement-form");
+  if (form) form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const status=main.querySelector("#evidence-confirm"), file=main.querySelector("#evidence-file").files[0];
+    if (!file || file.size>120000 || !main.querySelector("#evidence-attested").checked) {status.textContent="请选择小于120KB的 JSON 并确认来源。";return;}
+    const button=form.querySelector("button[type=submit]");button.disabled=true;
+    try{
+      const evidence=JSON.parse(await file.text());
+      await request("/api/evidence",{task:task.id,revision:task.revision,source:main.querySelector("#evidence-origin").value.trim(),evidence});
+      await refresh(); render(); main.insertAdjacentHTML("afterbegin",'<p role="status" class="notice ok">已创建新证据版本，仍需人工选择；来源真实性由提供者负责。</p>');
+    }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+  });
+}
 function renderDetail(task, archived = false) {
   const record = complete(task);
-  const sourceLabel = task.id === "R" ? "原型情景 · 真实任务调序回放" : task.id === "C" ? "历史评估汇总" : "已保存方案回放";
+  const sourceLabel = task.version.includes("补证") ? "人工补证后复核" : task.id === "R" ? "原型情景 · 真实任务调序回放" : task.id === "C" ? (task.valid.suggested ? "人工补证后复核" : "历史评估汇总") : "已保存方案回放";
   main.innerHTML = `<a class="crumb" href="#queue">← 复核工作台</a><div class="page-head"><div><h1>${safe(task.title)}</h1>
     <p>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站 · ${fmt(task.packages)} 包裹 · ${sourceLabel}</p></div>
     ${record || archived ? `<a href="#history" class="button primary">查看本次决定 →</a>` : `<a href="#decision/${task.id}" class="button${task.block_reason ? "" : " primary"}">${task.block_reason && !task.valid.historical ? "查看处理限制" : "进入方案选择"} →</a>`}</div>
-    <div class="detail-grid"><div class="stack">${alerts(task)}<section class="panel"><div class="section-head"><h2>方案时间与风险</h2><small>差值按建议减历史</small></div><div class="table-wrap">
+    <div class="detail-grid"><div class="stack">${alerts(task)}${timeline(task)}<section class="panel"><div class="section-head"><h2>方案时间与风险</h2><small>差值按建议减历史</small></div><div class="table-wrap">
     <table class="comparison"><thead><tr><th scope="col">指标</th><th scope="col">历史方案</th><th scope="col">建议方案</th><th scope="col">差值</th></tr></thead><tbody>
     ${fields.map(([key, label]) => `<tr><td>${label}</td><td>${metric(task.historical[key], key)}</td><td>${metric(task.suggested[key], key)}</td><td>${amount(delta(task.historical[key], task.suggested[key]), "")}</td></tr>`).join("")}
     <tr><td>预计返回</td><td>${stamp(task.returns?.historical, task.date)}</td><td>${stamp(task.returns?.suggested, task.date)}</td><td>—</td></tr></tbody></table></div><p class="source">总作业 = 行驶（含返程）+ 包裹计划服务合计 + 等待。预计返回是到站时刻，窗口风险按服务开始估计，不代表实际迟到。</p></section>
-    ${evidence(task)}<details class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">原始路线 ${safe(task.route_id)} · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0</p>${task.history_review ? `<p class="source">来源中的历史审核：已驳回。此状态来自旧记录。</p>` : ""}</details></div>${archived ? "" : assistant(task)}</div>`;
+    ${evidence(task)}${archived?"":supplement(task)}<details id="evidence-source" class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">原始路线 ${safe(task.route_id)} · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0</p>${task.history_review ? `<p class="source">来源中的历史审核：已驳回。此状态来自旧记录。</p>` : ""}</details></div>${archived ? "" : assistant(task)}</div>`;
   if (archived) return;
+  bindSupplement(task);
   const report = main.querySelector("#draft-report");
-  report.value = task.version + " · 离线模拟 · " + task.source + "\n" + explain(task,"time") + "\n" + explain(task,"risk") + "\n人工意见：";
+  report.value = reportDrafts.get(task.revision) || task.version + " · 离线模拟 · " + task.source + "\n" + explain(task,"time") + "\n" + explain(task,"risk") + "\n人工意见：";
+  const remember = () => reportDrafts.set(task.revision, report.value);
+  report.addEventListener("input", remember);
+  remember();
   function respond(intent) {
     report.value = task.version + " · 固定查询 · " + task.source + "\n" + explain(task,intent) + "\n人工意见：";
-    document.querySelector("#answer").innerHTML = `<div class="answer">${safe(explain(task, intent))}<p class="source">依据：当前任务 ${safe(task.version)} · ${safe(task.source)}</p></div>`;
+    remember();
+    document.querySelector("#answer").innerHTML = `<div class="answer">${safe(explain(task, intent))}<p class="source">依据：当前任务 ${safe(task.version)} · ${safe(task.source)}</p><button data-evidence="${intent==="time"?"evidence-time":"evidence-risk"}">查看对应证据</button></div>`;
+    bindEvidenceLinks();
   }
   main.querySelectorAll("[data-question]").forEach(button => button.addEventListener("click", () => respond(button.dataset.question)));
   if (snapshot.mode !== "local") { main.querySelector("#ask").remove(); return; }
@@ -176,9 +236,11 @@ function renderDetail(task, archived = false) {
         const previous = previousQuestion?.revision === task.revision ? previousQuestion : null;
         const result = await request("/api/assistant", {task: task.id, revision: task.revision, question, previous});
         if (output.isConnected && result.focus) previousQuestion = {revision: task.revision, question, focus: result.focus};
-        report.value = result.answer;
+        if (!output.isConnected) return;
+        report.value = result.answer; remember();
         const lead = result.answer_origin === "verified_tool_fallback" ? "应用根据已核对的工具结果汇总。" : "";
-        output.innerHTML = `<div class="answer">${lead ? `<p>${safe(lead)}</p>` : ""}${safe(result.answer).replaceAll("\n", "<br>")}<p class="source">${safe(result.source?.source || "当前任务")} · ${safe(result.source?.dataset_version || result.source?.version || task.version)}${result.model ? ` · ${safe(result.model)}` : ""}${result.requests ? ` · ${result.requests} 次模型请求` : ""}</p></div>`;
+        output.innerHTML = `<div class="answer">${lead ? `<p>${safe(lead)}</p>` : ""}${result.claims?.length ? result.claims.map(c=>`<article class="evidence-card"><strong>${safe(c.label)}</strong><p>${safe(c.text)}</p><button data-evidence="${safe(c.anchor)}">查看对应依据</button></article>`).join("") : safe(result.answer).replaceAll("\n", "<br>")}<p class="source">${safe(result.source?.source || "当前任务")} · ${safe(result.source?.dataset_version || result.source?.version || task.version)}${result.model ? ` · ${safe(result.model)}` : ""}${result.requests ? ` · ${result.requests} 次模型请求` : ""}</p></div>`;
+        bindEvidenceLinks();
       } catch (error) {
         output.textContent = error.message;
       } finally {
@@ -201,6 +263,7 @@ function renderDecision(task) {
     <div class="stack">${alerts(task)}<form id="decision-form" class="panel stack" novalidate><h2>请选择一个方案</h2>
     <div class="split">${["historical", "suggested"].map(side => `<label class="choice"><input type="radio" name="choice" value="${side}" ${task.valid[side] ? "" : "disabled"}><span><strong>${choiceLabel(side)}</strong><br><small>总作业 ${duration(task[side].total_operation_seconds)} · 风险 ${fmt(task[side].risk_package_count)} 个包裹</small>${task.issues[side] ? `<br><small>${safe(task.issues[side])}</small>` : ""}</span></label>`).join("")}</div>
     <label class="field" for="reason"><strong>处理理由（必填）</strong><small>请说明取舍，例如总作业差异或窗口风险。演示中请勿填写个人信息。</small><textarea id="reason" rows="3" maxlength="500" ${selectable ? "" : "disabled"}></textarea></label>
+    ${selectable ? `<label class="field" for="final-report"><strong>交接报告（可选）</strong><small>只保存你审核过的版本。报告草稿不是审批决定。</small><textarea id="final-report" rows="6" maxlength="3000">${safe(reportDrafts.get(task.revision)||"")}</textarea></label><label><input id="report-approved" type="checkbox"> 人工核对报告并随决定归档</label>` : ""}
     <p class="error" id="decision-error" role="alert"></p><div class="action-row"><a class="button" href="#detail/${task.id}">返回证据</a><button type="submit" class="primary" ${selectable ? "" : "disabled"}>检查并确认</button></div></form></div>`;
   main.querySelector("#decision-form").addEventListener("submit", event => {
     event.preventDefault();
@@ -217,9 +280,13 @@ function renderDecision(task) {
       main.querySelector("#reason").focus();
       return;
     }
+    const checked = main.querySelector("#report-approved")?.checked;
+    const reviewed = main.querySelector("#final-report")?.value.trim();
+    if (checked && (!reviewed || reviewed.length > 3000)) {error.textContent="审核报告不能为空且不超过3000字。";return;}
+    if(reviewed) reportDrafts.set(task.revision,reviewed);
     error.textContent = "";
-    draft = { task, side, reason };
-    document.querySelector("#confirm-detail").textContent = `${task.title} · ${choiceLabel(side)}\n理由：${reason}\n${side === "suggested" && task.new_risk > 0 ? `你正在采用有 ${task.new_risk} 个新增模拟风险包裹的建议方案。\n` : ""}此版本确认后不能改判。`;
+    draft = { task, side, reason, report:checked?reviewed:null, report_confirmed:!!checked };
+    document.querySelector("#confirm-detail").textContent = `${task.title} · ${choiceLabel(side)}\n理由：${reason}\n交接报告：${draft.report ? "已人工审核，随决定保存" : "不归档草稿"}\n${side === "suggested" && task.new_risk > 0 ? `你正在采用有 ${task.new_risk} 个新增模拟风险包裹的建议方案。\n` : ""}此版本确认后不能改判。`;
     dialog.returnValue = "";
     dialog.showModal();
   });
@@ -228,14 +295,14 @@ function renderDecision(task) {
 dialog.addEventListener("close", async () => {
   document.querySelector("#confirm-detail").textContent = "";
   if (dialog.returnValue === "save" && draft && !saving) {
-    const { task, side, reason } = draft;
+    const { task, side, reason, report, report_confirmed } = draft;
     draft = null;
     saving = true;
     const form = main.querySelector("#decision-form");
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     try {
-      await request("/api/decisions", {task: task.id, revision: task.revision, side, reason});
+      await request("/api/decisions", {task: task.id, revision: task.revision, side, reason, report, report_confirmed});
       await refresh();
       savedNotice = `已保存情景 ${safe(task.id)} · ${choiceLabel(side)}。可回看依据或导出记录。`;
       location.hash = "history";
@@ -276,7 +343,7 @@ function renderHistory() {
       const task = record.evidence;
       return `<article class="panel decision-card">
       <div class="section-head"><h2>${safe(task.title)}</h2>${span(choiceLabel(record.side), "ok")}</div>
-      <p>${scenario(task)}</p><p><strong>理由：</strong>${safe(record.reason)}</p><p class="source">${safe(task.version)} · ${safe(record.at.slice(0, 19).replace("T", " "))} UTC · ${snapshot.mode === "demo" ? "本次演示决策" : "本地复核决定"}</p>
+      <p>${scenario(task)}</p><p><strong>理由：</strong>${safe(record.reason)}</p>${record.reviewed_report? `<details><summary>已人工审核交接报告</summary><p class="report-content">${safe(record.reviewed_report)}</p></details>`:""}<p class="source">${safe(task.version)} · ${safe(record.at.slice(0, 19).replace("T", " "))} UTC · ${snapshot.mode === "demo" ? "本次演示决策" : "本地复核决定"}</p>
       <div class="action-row"><a class="button" href="#archive/${record.revision}">回看当时依据</a><button type="button" data-export="${record.revision}">导出 JSON</button></div></article>`;
     }).join("") : '<section class="panel empty">没有符合条件的决定。请清空筛选或先到工作台完成一次选择。</section>';
     rows.querySelectorAll("[data-export]").forEach(button => button.addEventListener("click", () => {

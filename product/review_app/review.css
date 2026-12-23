@@ -20,3 +20,13 @@
   .comparison td:last-child {grid-column:1/-1}
   .comparison td:last-child::before {content:"差值  "}
 }
+.time-visual{display:grid;gap:12px}
+.time-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.time-row{display:grid;grid-template-columns:3em minmax(0,1fr);gap:8px;align-items:center}
+.time-row svg{width:100%;height:26px;display:block;background:#edf0ec;border-radius:4px}
+.time-row small{grid-column:2;color:var(--muted)}
+.wait-flow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;background:#fff7e9;border-radius:8px;font-size:14px}
+.waiting-chip{color:#995410;font-weight:700}
+.report-content{white-space:pre-wrap;overflow-wrap:anywhere}
+#supplement-form label{display:grid;gap:5px}
+#evidence-file{max-width:100%}
