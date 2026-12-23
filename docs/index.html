@@ -5,10 +5,16 @@
 <h1>少开了 18 分钟，<br><em>为什么反而晚收工？</em></h1>
 <p>配送规划员拿到新路线，先看异常、再核对站点证据。AI 帮你解释取舍，最后由你决定是否采用。</p>
 <a class="cta" href="./review/index.html">体验配送方案复核 →</a><a href="https://ai-last-mile-assistant.streamlit.app/">服务端工作台 ↗</a>
-<p><small>免登录体验 · 固定离线情景 · 选择仅保存在本次会话</small></p></div><a href="./review/index.html"><img src="review/queue.png" alt="复核工作台实拍，三个可处理情景和一个受阻情景"></a></section></header>
+<p><small>免登录体验 · 固定离线情景 · 选择仅保存在本次会话</small></p><a href="#video">观看本地 DeepSeek 复核实录 ↓</a></div><a href="./review/index.html"><img src="review/queue.png" alt="复核工作台实拍，三个可处理情景和一个受阻情景"></a></section></header>
 <main><h2>打开情景 B，做一次发车前复核</h2><article>
 <div class="card"><h3>01　找异常</h3>建议方案少开 18 分 43 秒，总作业却增加 3 分 44.7 秒。仅凭行驶时间容易漏掉问题。</div>
 <div class="card"><h3>02　核对 BP 站</h3>提前到达后多等了 22 分 27.7 秒，超过行驶节省。计划服务时间没有变化。</div>
 <div class="card"><h3>03　记录选择</h3>权衡等待与行驶成本，写下理由。回看选择依据并导出。情景 C 缺少包裹明细，不能靠理由放行。</div></article>
-<h2>AI 可以建议，不能代你确认</h2><p>免登录体验使用固定查询。服务端仅在配置 DeepSeek 后提供实时分析和可编辑报告。一次真实测试中，模型把当前任务误当成最紧急任务。现在由程序按风险和总作业变化排序，修复只做了离线验证。</p>
+<h2 id="video">看一次完整复核</h2>
+<p>本地 Chrome 录屏 · 中文字幕，无旁白。DeepSeek 真实调用，配送结果为离线模拟。人工确认环节使用隔离的演示记录。公网暂不开放付费对话。</p>
+<video controls playsinline preload="metadata" poster="review/queue.png" style="display:block;width:100%;max-width:1020px;margin:auto;border-radius:14px" src="review/demo.mp4"></video>
+<p><a href="review/demo.mp4">单独打开视频</a>　·　<a href="./review/index.html">自己试一次复核</a></p>
+<h2>为什么不能直接采用 AI 建议？</h2>
+<p>真实复验中，模型仍把节省时间的 N 排在最前。工作台按新增履约风险优先，实际显示 R → B → N，C 缺少证据，单独列出。由程序核对依据，最后由人决定。尚未开展用户实验，没有复核效率提升结论。</p>
+<p><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/01-product-research.md">调研</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/02-product-requirements.md">需求取舍</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/04-prd.md">原型与产品设计</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/05-development.md">开发</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/final-validation.md">真实评估与复验</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/09-review.md">迭代复盘</a></p>
 <footer>个人非商业学习项目 · <a href="https://registry.opendata.aws/amazon-last-mile-challenges/">Amazon Last Mile Routing Research Challenge Dataset</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> · 历史数据摘录与离线模拟，未验证真实运营收益或人工效率。</footer></main></body></html>

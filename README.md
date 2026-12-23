@@ -2,7 +2,9 @@
 
 **少开 18 分 43 秒，为什么反而晚结束 3 分 44.7 秒？** 发车前，配送规划员要判断新方案是否值得采用。打开 B，查看时间差，再查到 BP 站多等了 22 分 27.7 秒。你可以保留历史方案，写下取舍并导出决定。
 
-**[立即体验复核工作台](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)** · [产品官网](https://studing-endless.github.io/ai-last-mile-delivery-assistant/) · [Streamlit 只读展示](https://ai-last-mile-assistant.streamlit.app/) · [页面改进与回放结果](product/09-review.md)
+**[立即体验复核工作台](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)** · [产品官网](https://studing-endless.github.io/ai-last-mile-delivery-assistant/) · [Streamlit 复核工作台](https://ai-last-mile-assistant.streamlit.app/) · [页面改进与回放结果](product/09-review.md)
+
+**[观看本地 DeepSeek 实录](https://studing-endless.github.io/ai-last-mile-delivery-assistant/#video)** · [复验结果与失败记录](product/final-validation.md#冻结前复验) · [产品开发过程](#产品从哪里来)
 
 无需登录或安装。试着打开 B → 查看主要等待站点 → 选择方案并说明理由 → 回看并导出。决定只保留在当前浏览器会话，不触发发车。请勿输入私人信息。
 
@@ -12,7 +14,7 @@
 
 ## AI 如何参与复核
 
-[服务端工作台](https://ai-last-mile-assistant.streamlit.app/)使用同一批任务。云端尚未配置密钥时只能查证和选择。真实提问需要服务端 DeepSeek 配置。浏览器静态版只做固定查询，不模拟实时对话。
+[服务端工作台](https://ai-last-mile-assistant.streamlit.app/)使用同一批任务。公网付费 AI 暂未开放。视频展示本地真实请求，页面里由程序提供排序和数字，演示决定不派车。浏览器静态版只做固定查询，不模拟实时对话。
 
 - **查原因**　模型选择只读工具，程序补齐同版本时间与窗口证据。可以继续问等待来源、哪些改善假设需要验证。
 - **核风险**　R 可逐件检查。C 缺明细，助手应说明已知与未知。方案资格由程序校验，只有人可以填写理由并确认。
