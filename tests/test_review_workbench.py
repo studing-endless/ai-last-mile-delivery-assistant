@@ -244,7 +244,7 @@ class ReviewAiTests(unittest.TestCase):
                 result = answer(sdk, "test", "deepseek", question, TASKS["C"], list(TASKS.values()), [], request_limit=2)
                 self.assertEqual(result["focus"], expected)
                 if expected == "inspect_windows":
-                    self.assertTrue(result["answer"].startswith("新增 2"))
+                    self.assertTrue(result["answer"].startswith("旧汇总显示可能新增 2"))
                     self.assertEqual(result["source"]["revision"], TASKS["C"]["revision"])
 
     def test_unrelated_success_does_not_supply_risk_evidence(self):
