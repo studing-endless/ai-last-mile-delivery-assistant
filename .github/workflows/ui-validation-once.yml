@@ -1,0 +1,37 @@
+name: One-time UI and responsive browser validation
+on:
+  push:
+    branches:
+      - 'validation/ui-polish-20261223'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt playwright==1.66.1
+          google-chrome --version
+      - name: Offline regression checks
+        run: |
+          python -m unittest discover -s tests
+          node tests/test_session_adapter.js
+          npm install --prefix "$RUNNER_TEMP/js" jsdom@26.1.0 --no-audit --no-fund
+          NODE_PATH="$RUNNER_TEMP/js/node_modules" node tests/test_workbench_dom.js
+      - name: Check desktop, tablet, mobile and capture UI
+        run: python validation/check_ui_responsive.py --out "$RUNNER_TEMP/ui-preview"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-ui-preview
+          path: ${{ runner.temp }}/ui-preview
+          if-no-files-found: ignore
+          retention-days: 3

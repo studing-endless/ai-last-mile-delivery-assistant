@@ -51,9 +51,9 @@ def config(root: Path):
 def query_tool(name, task, tasks, records):
     source = {"task": task["id"], "version": task["version"], "revision": task["revision"], "source": task["source"]}
     if name == "compare_task":
-        data = {"deltas": task["deltas"], "unit": "seconds", "waiting": task["waiting"][:3] if task["waiting"] is not None else None}
+        data = {"deltas": task["deltas"], "unit": "seconds", "waiting": task["waiting"][:3] if task["waiting"] is not None else None,"verified":all(task["valid"].values())}
     elif name == "inspect_windows":
-        data = {"new_risk": task["new_risk"], "risk": task["risk"], "unit": "packages"}
+        data = {"new_risk": task["new_risk"], "risk": task["risk"], "unit": "packages","verified":all(task["valid"].values())}
     elif name == "summarize_queue":
         data = queue(tasks, records)
         source = {"dataset_version": task["dataset_version"], "source": "固定离线复核任务集"}
@@ -84,7 +84,7 @@ def evidence_text(name, result):
         drive, _, wait, total = (data["deltas"][key] for key in TIMES)
         if None not in (drive, wait, total) and drive < 0 < total and wait > -drive:
             parts.append("额外等待超过了行驶节省，所以总作业仍然增加")
-        return "；".join(parts) + "。"
+        return ("旧汇总（待核实）： " if data.get("verified") is False else "")+"；".join(parts) + "。"
     if name == "inspect_windows":
         count = data["new_risk"]
         if count is None:
@@ -92,7 +92,7 @@ def evidence_text(name, result):
         text = f"新增 {count} 个模拟风险包裹。"
         evidence = data["risk"]
         if evidence is None:
-            return text + "缺少当次包裹及时程明细，无法核对具体对象。请先补齐同版本的站点、包裹和窗口记录，再判断能否联系站点。"
+            return "旧汇总显示可能"+text + "缺少当次包裹及时程明细，无法核对具体对象。请先补齐同版本的站点、包裹和窗口记录，再判断能否联系站点。"
         if evidence:
             text += f"涉及 {len({row['stop'] for row in evidence})} 个站点。"
         points = "；".join(

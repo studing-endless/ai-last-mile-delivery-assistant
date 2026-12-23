@@ -1,7 +1,7 @@
 /* Shared review screen, including the single-file offline preview. */
 .comparison small { display:block; color:var(--muted); }
 .comparison b { font-weight:600; }
-@media(max-width:720px) {
+@media(max-width:900px) {
   .comparison {table-layout:fixed;width:100%;min-width:0}
   .comparison.comparison td,.comparison.comparison th {white-space:normal;overflow-wrap:anywhere;padding:9px 2px}
   .comparison td:first-child {width:21%}
@@ -41,3 +41,52 @@
 
 #import-panel{margin-top:20px} #import-panel button{width:max-content;max-width:100%} #import-form label{display:grid;gap:6px}
 #import-status{white-space:pre-wrap;color:var(--muted)}
+
+/* Keep wide comparisons in the main content area, never in a narrow side panel. */
+[hidden]{display:none!important}
+main,.stack,.detail-grid>*,.queue-layout>*,.trial-panel,#trial-result,.table-wrap{min-width:0;max-width:100%}
+.stack{grid-template-columns:minmax(0,1fr)}
+.detail-grid{margin-bottom:18px}
+.trial-panel{margin:0 0 18px;scroll-margin-top:12px}
+.evidence-stack{margin-top:16px}
+.trial-panel .section-head{margin-bottom:0}
+.trial-panel .chips button{margin:0}
+.trial-answer{margin:0;display:grid;gap:8px;padding:14px;white-space:pre-line}
+.trial-wrap{border:1px solid var(--line);border-radius:9px}
+.trial-table{min-width:630px;width:100%;font-size:14px}
+.trial-table td,.trial-table th{white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+.trial-table tr.trial-best{background:#eef7ef}
+.best-label{color:var(--green)!important;font-weight:650;margin-top:3px}
+.trial-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.trial-actions select{max-width:100%;min-height:40px;padding:7px;border:1px solid #b9cabf;border-radius:7px;background:white;color:var(--ink);font:inherit}
+#trial-result button,#trial-result select{margin:0}
+#trial-result>.source{margin:8px 0}
+.compact-source summary{font-weight:500}
+.unverified .increase,.unverified .decrease{color:var(--muted);font-weight:500}
+.unverified .comparison b{font-weight:500}
+.task-list{table-layout:fixed}
+.task-list th:first-child{width:42%}.task-list th:nth-child(2){width:24%}.task-list th:nth-child(3){width:18%}.task-list th:nth-child(4){width:16%}
+.task-list td{overflow-wrap:anywhere}
+.task-list td:nth-child(3){white-space:normal}
+.task-list td:last-child .button{padding:7px 10px}
+#decision-form{max-width:850px}
+@media(max-width:900px){
+  h1{letter-spacing:-.03em}
+  main,.stack,.panel,.detail-grid{min-width:0;width:100%;max-width:100%}
+  .detail-grid{gap:12px}
+  .task-list{table-layout:auto}
+  .task-list td:nth-child(3)::before{content:"预计耗时 "}
+  .trial-table{display:block;min-width:0;font-size:14px}
+  .trial-table thead{display:none}
+  .trial-table tbody{display:grid;gap:9px;padding:7px}
+  .trial-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;border:1px solid var(--line);border-radius:8px;padding:10px}
+  .trial-table td,.trial-table td:first-child{display:block;border:0;padding:4px 0;min-width:0;text-align:left}
+  .trial-table td:first-child,.trial-table td:last-child{grid-column:1/-1}
+  .trial-table td:not(:first-child)::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+  .trial-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+  .trial-actions button,.trial-actions .button,.trial-actions select{width:100%;min-height:42px}
+  .comparison tr{min-width:0}
+}
+
+.stat-footnote{font-size:13px;color:var(--muted);margin:-8px 0 12px}
+.trial-answer .text-link{justify-self:start;font-weight:650}

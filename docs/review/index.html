@@ -103,12 +103,12 @@ dialog::backdrop { background:#102c23aa; }
 dialog p { margin:10px 0 18px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .dialog-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:end; }
 @media (max-width:1100px) { .shell { grid-template-columns:174px minmax(0,1fr); } .detail-grid { grid-template-columns:minmax(0,1fr); } }
-@media (max-width:720px) { .shell { display:block; } .rail { padding:8px 14px; border-right:0; border-bottom:1px solid var(--line); } .rail nav { display:flex; } .rail nav a { padding:7px 11px; } .rail-note { display:none; } main { padding:19px 14px 30px; } .page-head { align-items:flex-start; flex-wrap:wrap; gap:9px; margin-bottom:16px; } .panel { padding:13px; } .stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .stat { min-height:67px; padding:8px 12px; } .stat strong { font-size:23px; } .split { grid-template-columns:minmax(0,1fr); } .task-list { min-width:0; } .task-list thead { display:none; } .task-list tbody { display:grid; gap:8px; } .task-list tr { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:8px 0; border-bottom:1px solid var(--line); } .task-list tr:last-child { border:0; } .task-list td,.task-list td:first-child { padding:0; border:0; } .task-list td:first-child,.task-list td:nth-child(2) { grid-column:1/-1; } .task-list td:last-child { justify-self:end; } .task-list td:nth-child(3)::before { content:"总作业 "; color:var(--muted); font-weight:500; } .comparison th,.comparison td { padding:8px 5px; font-size:13px; } }
+@media (max-width:900px) { .shell { display:block; } .rail { padding:8px 14px; border-right:0; border-bottom:1px solid var(--line); } .rail nav { display:flex; } .rail nav a { padding:7px 11px; } .rail-note { display:none; } main { padding:19px 14px 30px; } .page-head { align-items:flex-start; flex-wrap:wrap; gap:9px; margin-bottom:16px; } .panel { padding:13px; } .stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .stat { min-height:67px; padding:8px 12px; } .stat strong { font-size:23px; } .split { grid-template-columns:minmax(0,1fr); } .task-list { min-width:0; } .task-list thead { display:none; } .task-list tbody { display:grid; gap:8px; } .task-list tr { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:8px 0; border-bottom:1px solid var(--line); } .task-list tr:last-child { border:0; } .task-list td,.task-list td:first-child { padding:0; border:0; } .task-list td:first-child,.task-list td:nth-child(2) { grid-column:1/-1; } .task-list td:last-child { justify-self:end; } .task-list td:nth-child(3)::before { content:"总作业 "; color:var(--muted); font-weight:500; } .comparison th,.comparison td { padding:8px 5px; font-size:13px; } }
 @media (max-width:410px) { .brand { font-size:15px; gap:7px; } .brand-mark { width:34px; height:34px; } .mode { font-size:11px; padding:3px 5px; } }
 /* Shared review screen, including the single-file offline preview. */
 .comparison small { display:block; color:var(--muted); }
 .comparison b { font-weight:600; }
-@media(max-width:720px) {
+@media(max-width:900px) {
   .comparison {table-layout:fixed;width:100%;min-width:0}
   .comparison.comparison td,.comparison.comparison th {white-space:normal;overflow-wrap:anywhere;padding:9px 2px}
   .comparison td:first-child {width:21%}
@@ -148,6 +148,55 @@ dialog p { margin:10px 0 18px; white-space:pre-wrap; overflow-wrap:anywhere; }
 
 #import-panel{margin-top:20px} #import-panel button{width:max-content;max-width:100%} #import-form label{display:grid;gap:6px}
 #import-status{white-space:pre-wrap;color:var(--muted)}
+
+/* Keep wide comparisons in the main content area, never in a narrow side panel. */
+[hidden]{display:none!important}
+main,.stack,.detail-grid>*,.queue-layout>*,.trial-panel,#trial-result,.table-wrap{min-width:0;max-width:100%}
+.stack{grid-template-columns:minmax(0,1fr)}
+.detail-grid{margin-bottom:18px}
+.trial-panel{margin:0 0 18px;scroll-margin-top:12px}
+.evidence-stack{margin-top:16px}
+.trial-panel .section-head{margin-bottom:0}
+.trial-panel .chips button{margin:0}
+.trial-answer{margin:0;display:grid;gap:8px;padding:14px;white-space:pre-line}
+.trial-wrap{border:1px solid var(--line);border-radius:9px}
+.trial-table{min-width:630px;width:100%;font-size:14px}
+.trial-table td,.trial-table th{white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+.trial-table tr.trial-best{background:#eef7ef}
+.best-label{color:var(--green)!important;font-weight:650;margin-top:3px}
+.trial-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.trial-actions select{max-width:100%;min-height:40px;padding:7px;border:1px solid #b9cabf;border-radius:7px;background:white;color:var(--ink);font:inherit}
+#trial-result button,#trial-result select{margin:0}
+#trial-result>.source{margin:8px 0}
+.compact-source summary{font-weight:500}
+.unverified .increase,.unverified .decrease{color:var(--muted);font-weight:500}
+.unverified .comparison b{font-weight:500}
+.task-list{table-layout:fixed}
+.task-list th:first-child{width:42%}.task-list th:nth-child(2){width:24%}.task-list th:nth-child(3){width:18%}.task-list th:nth-child(4){width:16%}
+.task-list td{overflow-wrap:anywhere}
+.task-list td:nth-child(3){white-space:normal}
+.task-list td:last-child .button{padding:7px 10px}
+#decision-form{max-width:850px}
+@media(max-width:900px){
+  h1{letter-spacing:-.03em}
+  main,.stack,.panel,.detail-grid{min-width:0;width:100%;max-width:100%}
+  .detail-grid{gap:12px}
+  .task-list{table-layout:auto}
+  .task-list td:nth-child(3)::before{content:"预计耗时 "}
+  .trial-table{display:block;min-width:0;font-size:14px}
+  .trial-table thead{display:none}
+  .trial-table tbody{display:grid;gap:9px;padding:7px}
+  .trial-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;border:1px solid var(--line);border-radius:8px;padding:10px}
+  .trial-table td,.trial-table td:first-child{display:block;border:0;padding:4px 0;min-width:0;text-align:left}
+  .trial-table td:first-child,.trial-table td:last-child{grid-column:1/-1}
+  .trial-table td:not(:first-child)::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+  .trial-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+  .trial-actions button,.trial-actions .button,.trial-actions select{width:100%;min-height:42px}
+  .comparison tr{min-width:0}
+}
+
+.stat-footnote{font-size:13px;color:var(--muted);margin:-8px 0 12px}
+.trial-answer .text-link{justify-self:start;font-weight:650}
 </style></head>
 <body>
   <header class="topbar"><a class="brand" href="#queue"><span class="brand-mark" aria-hidden="true">⇄</span><span>AI配送方案复核助手</span></a><span class="mode" id="mode">模拟数据</span></header>
@@ -265,17 +314,22 @@ function complete(task) {
 
 function tags(task) {
   const items = [];
+  if (task.block_reason) {
+    if (task.new_risk > 0) items.push(span(`旧汇总：风险 +${task.new_risk} 件（待核）`));
+    items.push(span("待补资料", "block"));
+    return items.join("");
+  }
   if (task.new_risk > 0) items.push(span(`新增风险 ${task.new_risk} 件`, "warn"));
   if (total(task) > 0) items.push(span("总耗时增加", "warn"));
-  if (task.block_reason) items.push(span("待补资料", "block"));
-  return items.join("") || span("未发现异常", "ok");
+  return items.join("") || span("未发现已知异常", "ok");
 }
 
 function duration(value) {
   if (value == null) return "未提供";
   const ticks = Math.round(Math.abs(value) * 10);
   const hours = Math.floor(ticks / 36000), minutes = Math.floor(ticks / 600) % 60;
-  return (hours ? hours + "小时" : "") + (minutes ? minutes + "分" : "") + (ticks % 600 / 10) + "秒";
+  const seconds=ticks%600/10;
+  return (hours ? hours + "小时" : "") + (minutes ? minutes + "分" : "") + (seconds || (!hours&&!minutes) ? seconds+"秒" : "");
 }
 
 function scenario(task) {
@@ -292,7 +346,7 @@ function amount(value, unit = "秒") {
 function alerts(task) {
   const added = task.new_risk;
   const change = total(task);
-  if (task.block_reason) return `<div class="notice block"><strong>${task.valid.historical ? "新方案不可选" : "待补资料 · 暂不能选择方案"}</strong><p>${added > 0 ? `已知新增 ${fmt(added)} 件有时段风险的包裹，但缺少核对依据。<br>` : ""}${safe(task.block_reason)}</p></div>`;
+  if (task.block_reason) return `<div class="notice block"><strong>${task.valid.historical ? "新方案不可选" : "待补资料 · 暂不能选择方案"}</strong><p>${added > 0 ? `旧汇总记录显示可能新增 ${fmt(added)} 件有时段风险的包裹，尚无法独立核对。<br>` : ""}${safe(task.block_reason)}</p></div>`;
   if (added > 0) return `<div class="notice"><strong>新增 ${fmt(added)} 件有时段风险的包裹</strong><p>涉及 ${fmt(task.new_risk_stops)} 个站点${change > 0 ? `；预计总耗时还增加 ${duration(change)}` : ""}。请先核对风险明细。</p></div>`;
   if (change > 0) {
     const wait=task.deltas.waiting_seconds, drive=task.deltas.driving_seconds;
@@ -305,7 +359,7 @@ function queueTable(tasks, empty) {
   if (!tasks.length) return `<p class="empty">${empty}</p>`;
   return `<div class="table-wrap"><table class="task-list"><thead><tr><th scope="col">任务</th><th scope="col">复核状态</th><th scope="col">总耗时变化</th><th scope="col">操作</th></tr></thead><tbody>${tasks.map(task => `<tr>
     <td><strong>${safe(taskTitle(task))}</strong><small>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站</small></td>
-    <td><div class="pills">${tags(task)}</div></td><td>${amount(total(task))}</td>
+    <td><div class="pills">${tags(task)}</div></td><td>${task.block_reason?`<span class="muted">旧汇总：${total(task)==null?"未提供":(total(task)<0?"少 ":total(task)>0?"多 ":"")+duration(total(task))}</span><small>待核实</small>`:amount(total(task))}</td>
     <td><a class="button" href="#detail/${task.id}" aria-label="查看 ${safe(taskTitle(task))}">查看详情 →</a></td>
   </tr>`).join("")}</tbody></table></div>`;
 }
@@ -313,7 +367,7 @@ function queueTable(tasks, empty) {
 function importPanel(){
   const local=snapshot.mode==="local";
   return `<section class="panel stack" id="import-panel"><div class="section-head"><h2>导入自己的配送方案</h2><small>${local?"仅在本机保存":"本地功能"}</small></div>
-    <p>用 Excel 提供出发时间、两套站序、匿名包裹及配送时段、站点间预计行驶时间。程序校验后将新任务加入工作台。无需额外地图API。</p>
+    <p>下载 Excel 模板，填写出发时间、配送站点、访问顺序、匿名包裹和站点间预计行驶时间。本地版校验后自动加入待复核任务。</p>
     <button type="button" id="import-template">下载Excel示例模板</button>
     ${local?`<form id="import-form" class="stack"><label>选择填好的 .xlsx 文件（最多2MB）<input type="file" id="import-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
     <label><input type="checkbox" id="import-confirm" required> 已使用匿名编号，并核对数据来源、时区及行驶时间。未填写客户姓名、电话或详细地址。</label>
@@ -349,12 +403,12 @@ function renderQueue() {
   const task = id => snapshot.cases.find(item => item.id === id);
   const blocked = queue.blocked.map(task);
   const work = queue.action.map(task);
-  const options = [["all", "全部待复核"], ["risk", "新增风险"], ["time", "总耗时增加"], ["blocked", "待补资料"]];
+  const options = [["all", "全部待复核"], ["risk", "已核实新增风险"], ["time", "总耗时增加"], ["blocked", "待补资料"]];
   const selected = work.filter(task => filter === "all" || (filter === "risk" && task.new_risk > 0) || (filter === "time" && total(task) > 0));
-  main.innerHTML = `<div class="page-head"><div><h1>复核工作台</h1><p>${snapshot.cases.length} 个情景，${new Set(snapshot.cases.map(t => t.route_id)).size} 条路线${snapshot.mode==="local"?"（含本地导入）":""}。先核对异常，再选择配送方案。</p></div><div class="chips"><button type="button" data-import-jump>导入路线</button><a href="#history">历史决策 →</a></div></div>
-    <div class="stats" aria-label="任务概况">${[["待复核（项）", queue.pending], ["有新增风险（项）", queue.risk], ["待补资料（项）", blocked.length], ["已完成（项）", queue.completed]].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join("")}</div>
-    <div class="toolbar"><div class="chips" aria-label="按异常筛选">${options.map(([key, name]) => `<button type="button" data-filter="${key}" aria-pressed="${filter === key}">${name}</button>`).join("")}</div><small>耗时变化 = 新方案 − 原方案</small></div>
-    <div class="queue-layout">${filter !== "blocked" ? `<section class="panel"><div class="section-head"><h2>可复核任务</h2><small>按新增风险优先排列</small></div>${queueTable(selected, "暂无匹配任务。")}</section>` : ""}
+  main.innerHTML = `<div class="page-head"><div><h1>复核工作台</h1><p>${snapshot.cases.length} 个情景，${new Set(snapshot.cases.map(t => t.route_id)).size} 条路线${snapshot.mode==="local"?"（含本地导入）":""}。先核对异常，再选择配送方案。</p></div><div class="chips"><button type="button" data-import-jump>${snapshot.mode==="local"?"导入路线":"数据导入说明"}</button><a href="#history">历史决策 →</a></div></div>
+    <div class="stats" aria-label="任务概况">${[["待复核（项）", queue.pending], ["已核实新增风险任务（项）", queue.risk], ["待补资料（项）", blocked.length], ["已完成（项）", queue.completed]].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join("")}</div>
+    <p class="stat-footnote">待复核包含待补资料；风险数量仅统计证据已核对的任务。</p><div class="toolbar"><div class="chips" aria-label="按异常筛选">${options.map(([key, name]) => `<button type="button" data-filter="${key}" aria-pressed="${filter === key}">${name}</button>`).join("")}</div><small>耗时变化 = 新方案 − 原方案</small></div>
+    <div class="queue-layout">${filter !== "blocked" ? `<section class="panel"><div class="section-head"><h2>可复核任务</h2><small>先处理已核实的新增风险</small></div>${queueTable(selected, "暂无匹配任务。")}</section>` : ""}
     ${filter === "all" || filter === "blocked" ? `<section class="panel blocked-section"><div class="section-head"><h2>待补资料任务</h2><small>资料不全，暂不能确认新方案</small></div>${queueTable(blocked, "当前没有待补资料任务。")}</section>` : ""}</div>${importPanel()}`;
   bindImport();
   main.querySelector("[data-import-jump]")?.addEventListener("click",()=>main.querySelector("#import-panel").scrollIntoView({block:"start"}));
@@ -366,13 +420,13 @@ function renderQueue() {
 }
 
 function evidence(task) {
-  const waits = task.waiting === null ? "缺少逐站等待记录。" : task.waiting.length ? task.waiting.map(row => `<article class="evidence-card"><strong>${safe(row.stop)}</strong> · 等待 ${fmt(row.historical)} → ${fmt(row.suggested)} 秒
+  const waits = task.waiting === null ? "缺少逐站等待记录。" : task.waiting.length ? task.waiting.map(row => `<article class="evidence-card"><strong>${safe(row.stop)}</strong> · 等待 ${duration(row.historical)} → ${duration(row.suggested)}
     <p class="muted">预计到达 ${stamp(row.arrival, task.date)} · 服务开始 ${stamp(row.service, task.date)}</p></article>`).join("") : "未发现站点等待变化。";
   const risks = task.risk === null ? "缺少包裹、站点和配送时段明细。" : task.risk.length ? task.risk.map(row => `<article class="evidence-card"><strong>${safe(row.stop)} · ${safe(row.package)}</strong> · ${row.reason === "after_window" ? "预计晚于允许时段" : "预计早于允许时段"}
     <p>允许时段 ${stamp(row.window[0], task.date)} — ${stamp(row.window[1], task.date)}</p><p class="muted">原方案开始服务 ${stamp(row.historical_service, task.date)} · 新方案开始服务 ${stamp(row.service, task.date)}</p></article>`).join("") : "本次模拟无新增时段风险。";
   return `<section class="panel stack"><h2>具体依据</h2><details id="evidence-time" ${task.id === "B" ? "open" : ""}><summary>主要等待站点</summary><div class="evidence-list">${waits}</div></details>
-    <details id="evidence-risk" ${task.new_risk > 0 ? "open" : ""}><summary>新增时段风险${task.new_risk == null ? "" : ` · ${task.new_risk} 个`}</summary><div class="evidence-list">${risks}</div></details>
-    <small>时段风险：预计开始服务的时间不在允许配送时段内。时刻按 UTC（世界时）显示。</small></section>`;
+    <details id="evidence-risk" ${task.new_risk > 0 ? "open" : ""}><summary>${task.block_reason?"旧汇总风险（待核）":"新增时段风险"}${task.new_risk == null ? "" : ` · ${task.new_risk} 件`}</summary><div class="evidence-list">${risks}</div></details>
+    <small>时段风险：预计开始服务的时间不在允许配送时段内。所有时刻均使用 UTC（世界时）。</small></section>`;
 }
 
 function bindEvidenceLinks() {
@@ -385,40 +439,90 @@ function trialPanel(task) {
   if(snapshot.mode!=="local"){
     const examples=snapshot.trial_examples?.[task.id]||[];
     if(!examples.length)return "";
-    return `<section class="panel stack"><h2>方案试算示例</h2><p>查看已经计算并核验的历史模拟结果，体验如何比较不同安排。此处不调用实时模型；自由提问需使用本地版。</p><div class="chips">${examples.map((e,i)=>`<button type="button" data-trial-example="${i}">${safe(e.label)}</button>`).join("")}</div><div id="trial-result" aria-live="polite"></div></section>`;
+    return `<section class="panel stack trial-panel" id="trial-panel"><div class="section-head"><h2>调整方案试算</h2><span class="pill">已核验的历史示例</span></div><p>试试晚一点出发，观察等待、返站时间和风险怎样变化。此处不调用实时模型；自由提问需本地版。</p><div class="chips">${examples.map((e,i)=>`<button type="button" data-trial-example="${i}">${safe(e.label)}</button>`).join("")}</div><div id="trial-result" aria-live="polite"></div></section>`;
   }
   if((!snapshot.trial_data_ready && !task.imported) || !task.valid.historical || !task.valid.suggested)
-    return '<section class="panel"><h2>AI 方案试算</h2><p class="muted">当前缺少完整原始路线或凭证，暂不能重新计算。原有复核不受影响。</p></section>';
-  return `<section class="panel stack" id="trial-panel"><h2>AI 方案试算</h2><p>直接描述调整：晚出发多少分钟，或将某站点后移几站。DeepSeek理解需求，程序重新计算并比较。每次最多6种安排。</p>
+    return '<section class="panel trial-panel" id="trial-panel"><h2>调整方案试算</h2><p class="muted">缺少原始路线或计算凭证，暂不能试算。仍可核对已有方案。</p></section>';
+  return `<section class="panel stack trial-panel" id="trial-panel"><div class="section-head"><h2>AI 方案试算</h2><span class="pill">本地重新计算</span></div><p>告诉 AI 要晚出发多久，或把哪个站点后移。程序重新计算并比较结果（最多6种安排）。</p>
     <details><summary>可调整站点</summary><p class="source">${(task.expected_stops||[]).map(label=>safe(label)+(task.imported&&task.import_mapping?.stations?.[label]?"（"+safe(task.import_mapping.stations[label])+"）":"")).join("、")}</p>${task.imported?"<small>提问时请使用通用站点编号（如站点 01）；括号内是本地表格编号。</small>":""}</details><form class="stack" id="trial-form"><label for="trial-question">想试试什么调整？</label><input id="trial-question" maxlength="200" placeholder="例如：晚出发20分钟会不会增加风险？" required><button type="submit">开始试算</button></form>
-    <div id="trial-result" aria-live="polite"></div><small>试算只供复核，不覆盖现有方案，不自动确认或实际派车。每次至多2次模型请求。</small></section>`;
+    <div id="trial-result" aria-live="polite"></div><small>试算仅供比较，不覆盖现有方案或代替人工确认。每次最多2次模型请求。</small></section>`;
+}
+function trialName(row){
+  if(!row?.spec)return row?.label||"";
+  const {delay_minutes:d,stop_label:label,move_later:m}=row.spec;
+  return [d?"晚出发"+duration(d*60):"",m?`${label} 后移 ${m} 站`:""].filter(Boolean).join("、")||"不调整";
+}
+function trialDelta(value){
+  return value===0?"不变":value<0?"提前 "+duration(value):"推迟 "+duration(value);
 }
 function showTrialResult(task,question,result,output) {
-      if(result.revision!==task.revision) {output.textContent="任务版本已改变，请重新打开。";return;}
-      output.textContent="";
-      const answer=document.createElement("p");answer.className="answer trial-answer";answer.textContent=result.answer;output.append(answer);
-      if(result.source){const source=document.createElement("small");source.textContent="依据："+result.source;output.append(source);}
-      if(result.comparison){
-        const comparison=result.comparison;
-        const box=document.createElement("div");box.className="table-wrap";
-        box.innerHTML=`<table class="trial-table" aria-label="试算结果对比"><thead><tr><th>方案</th><th>等待</th><th>总耗时</th><th>预计返站（UTC）</th><th>返站变化</th><th>新增风险（相对原）</th><th>新增风险（相对当前）</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr><td><strong>${safe(row.label)}</strong>${row.spec?`<small>晚出发 ${fmt(row.spec.delay_minutes)} 分 · ${row.spec.move_later?safe(row.spec.stop_label)+" 后移 "+fmt(row.spec.move_later)+" 站":"不调序"}</small>`:""}</td><td>${duration(row.waiting_seconds)}</td><td>${duration(row.total_operation_seconds)}</td><td>${stamp(row.finish_utc,task.date)}</td><td>${row.finish_change<0?"提前 ":row.finish_change>0?"推迟 ":""}${duration(row.finish_change)}</td><td>${fmt(row.new_risk_original)}</td><td>${fmt(row.new_risk_current)}</td></tr>`).join("")}</tbody></table>`;output.append(box);
-        const selector=document.createElement("select");selector.setAttribute("aria-label","选择待复核候选");selector.id="trial-candidate";
-        for(const row of comparison.rows){const opt=document.createElement("option");opt.value=row.label;opt.textContent=row.label;selector.append(opt);}output.append(selector);
-        const save=document.createElement("button");save.type="button";save.textContent="写入交接草稿（不确认方案）";
-        save.addEventListener("click",()=>{
-          const row=comparison.rows.find(x=>x.label===selector.value);
-          const report=main.querySelector("#draft-report");
-          report.value=result.answer+"\n人工拟复核候选："+row.label+"；预计返站 "+row.finish_utc+"；新增风险（相对原方案） "+row.new_risk_original+" 件。尚未确认。";
-          report.dispatchEvent(new Event("input"));save.textContent="已写入草稿，未保存决定";
-        });output.append(save);
-        const down=document.createElement("button");down.type="button";down.textContent="导出试算记录";
-        down.addEventListener("click",()=>downloadJSON({question,task:task.id,revision:task.revision,comparison,answer:result.answer,selected:selector.value,status:"待人工复核"},`试算-${task.id}.json`));output.append(down);
-      }
+  if(result.revision!==task.revision) {output.textContent="任务版本已改变，请重新打开。";return;}
+  output.textContent="";
+  const answer=document.createElement("div");answer.className="answer trial-answer";
+  if(result.comparison){
+    const rows=result.comparison.rows;
+    const variants=rows.filter(row=>row.spec);
+    const global=rows.find(row=>row.label===result.comparison.earliest_safe);
+    const requested=rows.find(row=>row.label===result.comparison.earliest_safe_requested);
+    const heading=document.createElement("h3");
+    heading.textContent=variants.length===1 && (variants[0].new_risk_original>0||variants[0].new_risk_current>0)?"本次调整新增配送风险":variants.length===1 && variants[0].finish_change===0?"等待变化，不等于更早返站":"试算完成，先核对时间与风险";
+    answer.append(heading);
+    const paragraph=document.createElement("p");
+    const focus=result.focus|| (variants.some(r=>r.new_risk_original||r.new_risk_current)?"risk":"waiting");
+    paragraph.textContent=variants.map(row=>{
+      const facts={waiting:"等待"+(row.waiting_change===0?"不变":(row.waiting_change<0?"减少":"增加")+duration(row.waiting_change)),finish:"预计返站"+trialDelta(row.finish_change),
+        risk:row.new_risk_original===row.new_risk_current?`相对原方案和当前新方案均新增风险 ${row.new_risk_original} 件`:`相对原方案新增风险 ${row.new_risk_original} 件，相对当前新方案新增 ${row.new_risk_current} 件`};
+      const order=({waiting:["waiting","finish","risk"],finish:["finish","waiting","risk"],risk:["risk","finish","waiting"],compare:["finish","waiting","risk"]})[focus]||["finish","waiting","risk"];
+      return trialName(row)+"："+order.map(k=>facts[k]).join("；")+"。";
+    }).join("\n");
+    answer.append(paragraph);
+    const recommendation=document.createElement("p");
+    recommendation.textContent=(requested?"只比较本轮调整，符合不新增风险且最早返站条件的是："+trialName(requested)+"。":"本轮没有满足不新增风险条件的调整。")+
+      (global?"若也比较原方案和已有方案，优先复核："+trialName(global)+"。":"没有满足条件的可比方案，先暂停选择。");
+    answer.append(recommendation);
+    if(global?.label.startsWith("已有方案 ")){
+      const code=global.label.slice(5),target=snapshot.cases.find(c=>c.id===code&&c.route_id===task.route_id);
+      if(target){const a=document.createElement("a");a.className="text-link";a.href="#detail/"+target.id;a.textContent="去复核已有方案 "+target.id+" →";answer.append(a);}
+    }
+    if(result.model_choice_consistent===false){const note=document.createElement("p");note.className="muted";note.textContent="AI 的选择未通过程序核验，以上建议按已核对的计算结果显示。";answer.append(note);}
+  } else {answer.textContent=result.answer;}
+  output.append(answer);
+  const displayAnswer=Array.from(answer.querySelectorAll("h3,p")).map(e=>e.textContent).join("\n")||answer.textContent;
+  if(result.source){const source=document.createElement("details");source.className="source compact-source";const summary=document.createElement("summary");summary.textContent="查看试算依据";source.append(summary);const detail=document.createElement("p");detail.textContent=result.source;source.append(detail);output.append(source);}
+  if(result.comparison){
+    const comparison=result.comparison;
+    const box=document.createElement("div");box.className="table-wrap trial-wrap";
+    box.innerHTML=`<table class="trial-table" aria-label="试算结果对比"><thead><tr><th>方案</th><th>等待时间</th><th>总耗时</th><th>预计返站（UTC）</th><th>较当前新方案</th><th>新增风险（件）</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr class="${row.label===comparison.earliest_safe?"trial-best":""}"><td data-label="方案"><strong>${safe(trialName(row))}</strong>${row.label===comparison.earliest_safe?'<small class="best-label">符合条件且最早返站</small>':""}</td><td data-label="等待时间">${duration(row.waiting_seconds)}</td><td data-label="总耗时">${duration(row.total_operation_seconds)}</td><td data-label="预计返站">${stamp(row.finish_utc,task.date)}</td><td data-label="较当前新方案">${trialDelta(row.finish_change)}</td><td data-label="新增风险（件）"><span class="${row.new_risk_original||row.new_risk_current?"increase":""}">相对原 ${fmt(row.new_risk_original)} · 相对当前 ${fmt(row.new_risk_current)}</span></td></tr>`).join("")}</tbody></table>`;
+    output.append(box);
+    const selection=document.createElement("div");selection.className="trial-actions";
+    const label=document.createElement("label");label.htmlFor="trial-candidate";label.textContent="待复核候选";selection.append(label);
+    const selector=document.createElement("select");selector.setAttribute("aria-label","选择待复核候选");selector.id="trial-candidate";
+    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="请选择候选";placeholder.selected=true;selector.append(placeholder);
+    for(const row of comparison.rows){const opt=document.createElement("option");opt.value=row.label;opt.textContent=trialName(row);selector.append(opt);}selection.append(selector);
+    const save=document.createElement("button");save.type="button";save.textContent="写入交接草稿（不确认方案）";save.disabled=true;
+    save.addEventListener("click",()=>{
+      const row=comparison.rows.find(x=>x.label===selector.value);if(!row)return;
+      const report=main.querySelector("#draft-report");
+      report.value=displayAnswer+"\n人工拟复核候选："+trialName(row)+"；预计返站 "+row.finish_utc+"；新增风险（相对原方案） "+row.new_risk_original+" 件。尚未确认。";
+      report.dispatchEvent(new Event("input"));save.textContent="已写入草稿，未保存决定";
+    });selection.append(save);
+    const down=document.createElement("button");down.type="button";down.textContent="导出试算记录";
+    down.addEventListener("click",()=>downloadJSON({question,task:task.id,revision:task.revision,comparison,answer:displayAnswer,selected:selector.value||null,status:"待人工复核"},`试算-${task.id}.json`));selection.append(down);
+    const link=document.createElement("a");link.className="button";link.hidden=true;selection.append(link);
+    function updateSelected(){
+      save.disabled=!selector.value;save.textContent="写入交接草稿（不确认方案）";
+      const alt=selector.value.startsWith("已有方案 ")?selector.value.slice(5):null;
+      const target=alt&&snapshot.cases.find(c=>c.id===alt&&c.route_id===task.route_id);
+      link.hidden=!target;link.href=target?"#detail/"+target.id:"#";link.textContent=target?"去复核已有方案 "+target.id+" →":"";
+    }
+    selector.addEventListener("change",updateSelected);updateSelected();output.append(selection);
+    const hint=document.createElement("p");hint.className="source";hint.textContent="试算候选仅能写入草稿或导出，不直接成为最终方案。确认已有方案请进入对应任务详情。";output.append(hint);
+  }
 }
 function bindTrial(task) {
   main.querySelectorAll("[data-trial-example]").forEach(btn=>btn.addEventListener("click",()=>{
     const ex=snapshot.trial_examples?.[task.id]?.[Number(btn.dataset.trialExample)];
-    if(ex)showTrialResult(task,ex.label,{...ex.result,source:ex.source},main.querySelector("#trial-result"));
+    if(ex){main.querySelectorAll("[data-trial-example]").forEach(x=>x.setAttribute("aria-pressed",String(x===btn)));showTrialResult(task,ex.label,{...ex.result,source:ex.source},main.querySelector("#trial-result"));}
   }));
   const form=main.querySelector("#trial-form"); if(!form) return;
   form.addEventListener("submit",async event=>{
@@ -435,17 +539,21 @@ function bindTrial(task) {
 }
 function assistant(task) {
   const local = snapshot.mode === "local";
-  return `<section class="panel assistant"><h2>${local ? "AI 分析" : "证据查询"}</h2><p class="muted">${local ? "DeepSeek 辅助分析 · 依据当前数据" : "在线演示 · 不调用模型"}</p>
+  return `<section class="panel assistant"><h2>${local ? "AI 分析" : "证据查询"}</h2><p class="muted">${local ? "DeepSeek 辅助分析 · 依据当前数据" : "固定示例 · 不调用实时模型"}</p>
     <div class="chips"><button type="button" data-question="time">耗时为什么变化？</button><button type="button" data-question="risk">哪些包裹有风险？</button></div>
     <form class="ask" id="ask"><label class="sr-only" for="question">询问当前任务</label><input id="question" type="text" maxlength="200" placeholder="查询等待或窗口风险"><button type="submit">${local ? "询问模型" : "查询"}</button></form>
     <div id="answer" aria-live="polite"></div>
     <label for="draft-report">交接报告草稿</label>
-    <textarea id="draft-report" rows="7"></textarea>
-    <small>新查询会替换草稿。确认方案时可审核并保存报告。</small>
-    <p class="source">${local ? "快捷问题免费查询；自定义问题调用模型。请勿输入私人信息。" : ""}</p>${local ? "" : '<a class="button" href="https://ai-last-mile-assistant.streamlit.app/" target="_blank" rel="noopener">服务端演示 ↗</a>'}</section>`;
+    <textarea id="draft-report" rows="5"></textarea>
+    <small>查询或试算写入会更新草稿。最终由你核对并决定是否保存。</small>
+    <p class="source">${local ? "快捷问题免费查询；自定义问题调用模型。请勿输入私人信息。" : ""}</p>${local ? "" : '<a class="button" href="https://ai-last-mile-assistant.streamlit.app/" target="_blank" rel="noopener">服务端备用演示 ↗</a>'}</section>`;
 }
 
 function explain(task, intent) {
+  if(task.block_reason){
+    if(intent==="time")return "旧汇总记录显示总耗时变化："+(total(task)==null?"未提供":(total(task)<0?"减少":total(task)>0?"增加":"不变")+duration(total(task)))+"。缺少完整计算凭证，不能独立核对。";
+    return (task.new_risk==null?"旧汇总未提供新增风险数量。":"旧汇总显示可能新增 "+task.new_risk+" 件时段风险包裹。")+"缺少对象及配送时段明细，暂不能确认。";
+  }
   const wait = task.waiting?.[0], risk = task.risk?.[0];
   const change = total(task), drive=task.deltas.driving_seconds, delay=task.deltas.waiting_seconds;
   if (intent === "time") {
@@ -516,18 +624,20 @@ function bindSupplement(task) {
 }
 function renderDetail(task, archived = false) {
   const record = complete(task);
+  const trial=archived?"":trialPanel(task);
   const sourceLabel = task.imported ? "本地数据模拟" : task.version.includes("补证") ? "人工补证后复核" : task.id === "R" ? "模拟调序" : task.id === "C" ? (task.valid.suggested ? "人工补证后复核" : "仅有汇总") : "历史数据回放";
   main.innerHTML = `<a class="crumb" href="#queue">← 复核工作台</a><div class="page-head"><div><h1>${safe(taskTitle(task))}</h1>
     <p>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站 · ${fmt(task.packages)} 包裹 · ${sourceLabel}</p></div>
-    ${record || archived ? `<a href="#history" class="button primary">查看本次决定 →</a>` : `<a href="#decision/${task.id}" class="button${task.block_reason ? "" : " primary"}">${task.block_reason && !task.valid.historical ? "查看选择限制" : "选择方案"} →</a>`}</div>
-    <div class="detail-grid"><div class="stack">${alerts(task)}${timeline(task)}<section class="panel"><div class="section-head"><h2>用时与风险明细</h2><small>差值 = 新方案 − 原方案</small></div><div class="table-wrap">
+    <div class="action-row">${trial?'<button type="button" data-trial-jump>调整试算</button>':""}${record || archived ? `<a href="#history" class="button primary">查看本次决定 →</a>` : `<a href="#decision/${task.id}" class="button${task.block_reason ? "" : " primary"}">${task.block_reason && !task.valid.historical ? "查看选择限制" : "选择方案"} →</a>`}</div></div>
+    <div class="detail-grid"><div class="stack">${alerts(task)}${task.block_reason?"":timeline(task)}<section class="panel ${task.block_reason?"unverified":""}"><div class="section-head"><h2>${task.block_reason?"旧汇总数据（待核实）":"用时与风险明细"}</h2><small>差值 = 新方案 − 原方案</small></div><div class="table-wrap">
     <table class="comparison"><thead><tr><th scope="col">指标</th><th scope="col">原方案</th><th scope="col">新方案</th><th scope="col">差值</th></tr></thead><tbody>
     ${fields.map(([key, label]) => `<tr><td>${label}</td><td>${metric(task.historical[key], key)}</td><td>${metric(task.suggested[key], key)}</td><td>${metricChange(delta(task.historical[key], task.suggested[key]), key)}</td></tr>`).join("")}
-    <tr><td>预计返回</td><td>${stamp(task.returns?.historical, task.date)}</td><td>${stamp(task.returns?.suggested, task.date)}</td><td>—</td></tr></tbody></table></div><p class="source">总耗时 = 行驶（含返程）+ 服务 + 等待。所有时间为模拟估计，不代表实际迟到。</p></section>
-    ${evidence(task)}${archived?"":supplement(task)}<details id="evidence-source" class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">${task.imported?"用户本地提供的匿名数据；只校验结构与可复现性，不证明来源或真实行驶结果。":"原始路线 "+safe(task.route_id)+" · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0"}</p>${task.imported&&task.import_mapping?`<details><summary>本地编号对应关系</summary><p>${Object.entries(task.import_mapping.stations).map(([k,v])=>safe(k)+" = "+safe(v)).join("；")}</p><p>${Object.entries(task.import_mapping.risk_packages).map(([k,v])=>safe(k)+" = "+safe(v)).join("；")}</p></details>`:""}${task.history_review ? `<p class="source">旧记录中的审核结果：驳回。</p>` : ""}</details></div>${archived ? "" : `<div class="stack">${assistant(task)}${trialPanel(task)}</div>`}</div>`;
+    <tr><td>预计返回</td><td>${stamp(task.returns?.historical, task.date)}</td><td>${stamp(task.returns?.suggested, task.date)}</td><td>—</td></tr></tbody></table></div><p class="source">总耗时 = 行驶（含返程）+ 服务 + 等待。${task.block_reason?"旧汇总未经独立复算，不可据此确认。":"历史模拟估计，不代表实际迟到。"}</p></section></div>${archived?"":assistant(task)}</div>
+    ${trial}<div class="stack evidence-stack">${evidence(task)}${archived?"":supplement(task)}<details id="evidence-source" class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">${task.imported?"用户本地提供的匿名数据；只校验结构与可复现性，不证明来源或真实行驶结果。":"原始路线 "+safe(task.route_id)+" · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0"}</p>${task.imported&&task.import_mapping?`<details><summary>本地编号对应关系</summary><p>${Object.entries(task.import_mapping.stations).map(([k,v])=>safe(k)+" = "+safe(v)).join("；")}</p><p>${Object.entries(task.import_mapping.risk_packages).map(([k,v])=>safe(k)+" = "+safe(v)).join("；")}</p></details>`:""}${task.history_review ? `<p class="source">旧记录中的审核结果：驳回。</p>` : ""}</details></div>`;
   if (archived) return;
   bindSupplement(task);
   bindTrial(task);
+  main.querySelector("[data-trial-jump]")?.addEventListener("click",()=>main.querySelector("#trial-panel")?.scrollIntoView({block:"start"}));
   const report = main.querySelector("#draft-report");
   report.value = reportDrafts.get(task.revision) || "用时："+explain(task,"time")+"\n风险："+explain(task,"risk")+"\n人工意见：";
   const remember = () => reportDrafts.set(task.revision, report.value);
@@ -576,7 +686,7 @@ function renderDecision(task) {
     return;
   }
   const selectable = task.valid.historical || task.valid.suggested;
-  main.innerHTML = `<a class="crumb" href="#detail/${task.id}">← 方案详情</a><div class="page-head"><div><h1>选择最终方案</h1><p>${safe(taskTitle(task))} · ${safe(task.version)} · ${snapshot.mode === "local" ? "本地复核" : "在线演示"}</p></div></div>
+  main.innerHTML = `<a class="crumb" href="#detail/${task.id}">← 方案详情</a><div class="page-head"><div><h1>选择最终方案</h1><p>${safe(taskTitle(task))} · ${snapshot.mode === "local" ? "本地模拟复核" : "在线模拟复核"}</p></div></div>
     <div class="stack">${alerts(task)}<form id="decision-form" class="panel stack" novalidate><h2>选择方案</h2>
     <div class="split">${["historical", "suggested"].map(side => `<label class="choice"><input type="radio" name="choice" value="${side}" ${task.valid[side] ? "" : "disabled"}><span><strong>${choiceLabel(side)}</strong><br><small>预计总耗时 ${duration(task[side].total_operation_seconds)} · 风险包裹 ${fmt(task[side].risk_package_count)} 件</small>${task.issues[side] ? `<br><small>${safe(task.issues[side])}</small>` : ""}</span></label>`).join("")}</div>
     <label class="field" for="reason"><strong>选择理由（必填）</strong><small>说明选择依据，请勿填写个人信息。</small><textarea id="reason" rows="3" maxlength="500" ${selectable ? "" : "disabled"}></textarea></label>
