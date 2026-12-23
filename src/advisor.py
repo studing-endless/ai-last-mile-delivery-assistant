@@ -48,7 +48,7 @@ def consult(key, question, task, tasks, records, previous=None, client=None):
         return finish("请输入不超过 200 字的问题。")
     if re.search("批准|审批|驳回|改判|删除|代签|存进去|替我选|提交决定|写入|直接采用|重新求解", question):
         return finish("我只能分析和起草，不能保存或批准决定。请本人选择并确认。")
-    if any(i.upper()!=task["id"] for i in re.findall(r"(?:情景|任务|案例)\s*([A-Za-z])",question)) or "routeid_" in question.lower():
+    if any(i.upper()!=task["id"] for i in re.findall(r"(?:情景|任务|案例)\s*([A-Za-z][A-Za-z0-9]{0,12})(?![A-Za-z0-9_])",question)) or "routeid_" in question.lower():
         return finish("请先切换到目标任务。")
     if not key:
         return finish("实时模型未配置。仍可查看证据并独立复核。")

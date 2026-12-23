@@ -18,6 +18,7 @@ const click=async selector=>{const el=d.querySelector(selector);assert.ok(el,sel
  await tick();
  assert.equal(d.querySelector("#workspace h1").textContent,"复核工作台");
  assert.equal(d.querySelectorAll(".task-list tbody tr").length,4);
+ assert.ok(d.querySelector("#import-template"));assert.equal(d.querySelector("#import-form"),null);
  await click('[data-filter="risk"]');assert.equal(d.querySelectorAll(".task-list tbody tr").length,1);
  await go("detail/B");
  assert.equal(d.querySelector(".notice strong").textContent,"预计多耗时 3分44.7秒");

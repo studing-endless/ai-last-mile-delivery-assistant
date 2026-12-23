@@ -38,11 +38,12 @@ def change(value,early="提前",late="推迟"):
     return "不变" if value==0 else (early if value<0 else late)+duration(value)
 
 class Trial:
-    def __init__(self, case, cases, directory):
+    def __init__(self, case, cases, directory, *, raw_task=None):
         if not all(case["valid"].values()):
             raise ValueError("当前任务缺少可核对的原方案或新方案")
         self.case=case
-        self.task=load_delivery_task(case["route_id"],Path(directory))
+        self.task=raw_task if raw_task is not None else load_delivery_task(case["route_id"],Path(directory))
+        if self.task["route_id"]!=case["route_id"]:raise ValueError("当前路线与输入身份不一致")
         self.context=context_hash(self.task)
         baseline=self.task["ordered_stops"]
         labels=case["proof"]["historical"]["order"]

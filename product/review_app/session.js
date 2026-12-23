@@ -1,6 +1,6 @@
 /* Offline adapter. Only the choice and visitor's reason live in session storage. */
 window.reviewSession = (url, input) => {
-  const {cases, queue, historical_ai, dataset_version, trial_examples} = publicReview;
+  const {cases, queue, historical_ai, dataset_version, trial_examples, import_template} = publicReview;
   const key = "review:" + dataset_version;
   let decisions;
   try {
@@ -34,6 +34,6 @@ window.reviewSession = (url, input) => {
   }
   const pending = id => !records.some(r => r.task_id === id);
   const action = queue.action.filter(pending), blocked = queue.blocked.filter(pending);
-  return {cases,records,historical_ai,trial_examples,mode:"demo",queue:{action,blocked,completed:records.length,
+  return {cases,records,historical_ai,trial_examples,import_template,mode:"demo",queue:{action,blocked,completed:records.length,
     pending:action.length+blocked.length,risk:cases.filter(t => action.includes(t.id) && t.new_risk>0).length}};
 };
