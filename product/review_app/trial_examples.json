@@ -1,0 +1,174 @@
+{
+  "B": [
+    {
+      "label": "晚出发20分钟",
+      "source": "真实浏览器验证 51301370105",
+      "result": {
+        "revision": "7fe85fbdb11acd4f797d7f68f72c529abec6dd64fb1c8a3ad50d5ddfdb3d08ee",
+        "comparison": {
+          "revision": "7fe85fbdb11acd4f797d7f68f72c529abec6dd64fb1c8a3ad50d5ddfdb3d08ee",
+          "case_id": "B",
+          "rows": [
+            {
+              "label": "原方案",
+              "spec": null,
+              "driving_seconds": 9618.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 22559.7,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T22:18:09.700000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": -224.7,
+              "new_risk_original": 0,
+              "new_risk_current": 0
+            },
+            {
+              "label": "当前新方案",
+              "spec": null,
+              "driving_seconds": 8495.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 1347.7,
+              "total_operation_seconds": 22784.4,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T22:21:54.400000+00:00",
+              "waiting_change": 0.0,
+              "finish_change": 0.0,
+              "new_risk_original": 0,
+              "new_risk_current": 0
+            },
+            {
+              "label": "试算1",
+              "spec": {
+                "delay_minutes": 20,
+                "stop_label": null,
+                "move_later": 0
+              },
+              "driving_seconds": 8495.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 147.7,
+              "total_operation_seconds": 21584.4,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:22:10+00:00",
+              "finish_utc": "2018-07-27T22:21:54.400000+00:00",
+              "waiting_change": -1200.0,
+              "finish_change": 0.0,
+              "new_risk_original": 0,
+              "new_risk_current": 0
+            },
+            {
+              "label": "已有方案 N",
+              "spec": null,
+              "driving_seconds": 8423.0,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 21363.9,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T21:58:13.900000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": -1420.5,
+              "new_risk_original": 0,
+              "new_risk_current": 0
+            }
+          ],
+          "earliest_safe": "已有方案 N",
+          "earliest_safe_requested": "试算1",
+          "limitations": "同一历史路线的离线模拟，不包含实时交通、班次或实际派车；试算不改变当前方案。"
+        },
+        "answer": "试算1：等待减少20分；预计返站不变；相对原方案新增风险 0 件、相对当前新方案新增 0 件。\n若只比较你提出的试算安排，且要求不新增风险、尽早返站，可优先复核 试算1。\n若同时允许保留原方案或采用已有方案，符合上述条件且预计最早返站的是 已有方案 N。\n以上为历史模拟，未改变或确认任何方案。"
+      }
+    },
+    {
+      "label": "晚出发2小时",
+      "source": "真实模型验证 51298334717；集成版离线复算",
+      "result": {
+        "revision": "7fe85fbdb11acd4f797d7f68f72c529abec6dd64fb1c8a3ad50d5ddfdb3d08ee",
+        "comparison": {
+          "revision": "7fe85fbdb11acd4f797d7f68f72c529abec6dd64fb1c8a3ad50d5ddfdb3d08ee",
+          "case_id": "B",
+          "rows": [
+            {
+              "label": "原方案",
+              "spec": null,
+              "driving_seconds": 9618.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 22559.7,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T22:18:09.700000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": -224.7,
+              "new_risk_original": 0,
+              "new_risk_current": 0
+            },
+            {
+              "label": "当前新方案",
+              "spec": null,
+              "driving_seconds": 8495.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 1347.7,
+              "total_operation_seconds": 22784.4,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T22:21:54.400000+00:00",
+              "waiting_change": 0.0,
+              "finish_change": 0.0,
+              "new_risk_original": 0,
+              "new_risk_current": 0
+            },
+            {
+              "label": "试算1",
+              "spec": {
+                "delay_minutes": 120,
+                "stop_label": null,
+                "move_later": 0
+              },
+              "driving_seconds": 8495.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 21436.7,
+              "risk_package_count": 2,
+              "risk_stop_count": 2,
+              "departure_utc": "2018-07-27T18:02:10+00:00",
+              "finish_utc": "2018-07-27T23:59:26.700000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": 5852.3,
+              "new_risk_original": 2,
+              "new_risk_current": 2
+            },
+            {
+              "label": "已有方案 N",
+              "spec": null,
+              "driving_seconds": 8423.0,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 21363.9,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T21:58:13.900000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": -1420.5,
+              "new_risk_original": 0,
+              "new_risk_current": 0
+            }
+          ],
+          "earliest_safe": "已有方案 N",
+          "earliest_safe_requested": null,
+          "limitations": "同一历史路线的离线模拟，不包含实时交通、班次或实际派车；试算不改变当前方案。"
+        },
+        "answer": "试算1：相对原方案新增风险 2 件、相对当前新方案新增 2 件；预计返站推迟1小时37分32.3秒；等待减少22分27.7秒。\n本轮试算没有满足不新增风险条件的候选。\n若同时允许保留原方案或采用已有方案，符合上述条件且预计最早返站的是 已有方案 N。\n以上为历史模拟，未改变或确认任何方案。"
+      }
+    }
+  ]
+}

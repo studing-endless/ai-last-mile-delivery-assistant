@@ -26,6 +26,12 @@ const click=async selector=>{const el=d.querySelector(selector);assert.ok(el,sel
  await click('[data-question="time"]');
  assert.match(d.querySelector("#answer").textContent,/抵消了行驶节省/);
  await click('[data-evidence="evidence-time"]');assert.equal(d.getElementById("evidence-time").open,true);
+ await click('[data-trial-example="0"]');
+ assert.match(d.querySelector("#trial-result").textContent,/等待减少20分.*预计返站不变/s);
+ assert.equal(d.querySelectorAll(".trial-table tbody tr").length,4);
+ await click('[data-trial-example="1"]');
+ assert.match(d.querySelector("#trial-result").textContent,/新增风险 2 件/);
+ assert.ok(d.querySelector("#trial-candidate"));
  const report=d.querySelector("#draft-report");report.value="已人工核对：等待抵消行驶节省，应保留原方案。";report.dispatchEvent(new w.Event("input"));
  await go("decision/B");assert.equal(d.querySelector("#final-report").value,report.value);
  await click('input[name="choice"][value="historical"]');

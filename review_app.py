@@ -12,7 +12,9 @@ from pathlib import Path
 from threading import Lock
 from time import monotonic
 
-from src.review_ai import live_answer
+from src.review_ai import live_answer, config
+from src.trial_ai import consult_trial
+from src.what_if import raw_available
 from src.review_service import DecisionStore, ReviewError, encode, keep_first, new_decision, prepare_task, queue, supplement_task
 
 
@@ -57,7 +59,7 @@ class Sessions:
             return record
 
 
-def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_decisions.sqlite3", snapshot_path=ASSETS / "snapshot.json"):
+def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_decisions.sqlite3", snapshot_path=ASSETS / "snapshot.json", raw_dir=ROOT / "data/raw"):
     source = json.loads(snapshot_path.read_text(encoding="utf-8"))
     tasks = [prepare_task(case, source["dataset_version"]) for case in source["cases"]]
     session_store = Sessions() if mode == "demo" else None
@@ -109,7 +111,8 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                 elif self.path == "/api/state":
                     _, history, cookie = self.session()
                     self.reply(200, {"cases": tasks, "mode": mode,
-                                     "records": history, "queue": queue(tasks, history)}, cookie=cookie)
+                                     "records": history, "queue": queue(tasks, history),
+                                     "trial_data_ready": mode=="local" and raw_available(raw_dir)}, cookie=cookie)
                 else:
                     raise ReviewError(404, "找不到该页面。")
             except ReviewError as error:
@@ -122,7 +125,7 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                 self.check_host()
                 if self.headers.get("Origin") != f"http://{self.headers['Host']}":
                     raise ReviewError(403, "请求来源无效，请从本工作台提交。")
-                if self.path not in ("/api/decisions", "/api/assistant", "/api/evidence"):
+                if self.path not in ("/api/decisions", "/api/assistant", "/api/evidence", "/api/simulate"):
                     raise ReviewError(404, "找不到该操作。")
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= (128000 if self.path == "/api/evidence" else 20000) or self.headers.get_content_type() != "application/json":
@@ -150,6 +153,20 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                         record = new_decision(task, payload.get("revision"), payload.get("side"), payload.get("reason"), payload.get("report"), payload.get("report_confirmed"))
                         record = session_store.save(records, record) if session_store else database.save(record)
                     self.reply(200, record, cookie=cookie)
+                elif self.path == "/api/simulate":
+                    if mode != "local":
+                        raise ReviewError(403, "静态演示不能发起试算。")
+                    if payload.get("revision") != task["revision"]:
+                        raise ReviewError(409, "请重新打开当前证据版本。")
+                    settings = config(ROOT)
+                    if not settings:
+                        raise ReviewError(503, "请配置 DeepSeek 后试算。")
+                    if not raw_available(raw_dir):
+                        raise ReviewError(422, "原始数据未配置，无法重新计算本路线。")
+                    result = consult_trial(settings[-1],payload.get("question"),task,tasks,raw_dir)
+                    AI_AUDIT.info(encode({"task":task["id"],"operation":"read_only_trial","requests":result["requests"],
+                                          "request_audit":result.get("request_audit",[])}))
+                    self.reply(200,result)
                 else:
                     if mode != "local":
                         raise ReviewError(403, "只读演示使用快照检索。")
@@ -178,10 +195,11 @@ def main():
     parser.add_argument("--port", type=int, default=8770)
     parser.add_argument("--mode", choices=("local", "demo"), default="local")
     parser.add_argument("--db", type=Path, default=ROOT / "outputs/review_decisions.sqlite3")
+    parser.add_argument("--raw-dir",type=Path,default=ROOT / "data/raw")
     options = parser.parse_args()
     if options.mode == "local":
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    with create_server(options.port, mode=options.mode, db_path=options.db) as server:
+    with create_server(options.port, mode=options.mode, db_path=options.db,raw_dir=options.raw_dir) as server:
         print(f"Review workbench: http://127.0.0.1:{server.server_port}/ ({options.mode})", flush=True)
         try:
             server.serve_forever()

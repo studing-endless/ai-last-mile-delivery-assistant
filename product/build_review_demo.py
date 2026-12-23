@@ -15,6 +15,9 @@ def build():
     tasks = [prepare_task(t, version) for t in source["cases"]]
     state = dict(dataset_version=version, cases=tasks, queue=queue(tasks, []),
                  mode="demo")
+    # Recorded offline calculations only; refuse stale snapshots.
+    examples=json.loads(read("trial_examples.json"))
+    state["trial_examples"]={task["id"]:[e for e in examples.get(task["id"],[]) if e["result"]["revision"]==task["revision"]] for task in tasks}
     data = json.dumps(state, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")
     html = read("index.html")
     start, end = html.index("<link"), html.index("</head>")

@@ -133,6 +133,58 @@ function bindEvidenceLinks() {
     const el=document.getElementById(button.dataset.evidence);if (!el) return; if(el.tagName==="DETAILS")el.open=true;el.scrollIntoView({block:"center"});el.focus();
   }));
 }
+function trialPanel(task) {
+  if(snapshot.mode!=="local"){
+    const examples=snapshot.trial_examples?.[task.id]||[];
+    if(!examples.length)return "";
+    return `<section class="panel stack"><h2>方案试算示例</h2><p>查看已经计算并核验的历史模拟结果，体验如何比较不同安排。此处不调用实时模型；自由提问需使用本地版。</p><div class="chips">${examples.map((e,i)=>`<button type="button" data-trial-example="${i}">${safe(e.label)}</button>`).join("")}</div><div id="trial-result" aria-live="polite"></div></section>`;
+  }
+  if(!snapshot.trial_data_ready || !task.valid.historical || !task.valid.suggested)
+    return '<section class="panel"><h2>AI 方案试算</h2><p class="muted">当前缺少完整原始路线或凭证，暂不能重新计算。原有复核不受影响。</p></section>';
+  return `<section class="panel stack" id="trial-panel"><h2>AI 方案试算</h2><p>直接描述调整：晚出发多少分钟，或将某站点后移几站。DeepSeek理解需求，程序重新计算并比较。每次最多6种安排。</p>
+    <details><summary>可调整站点</summary><p class="source">${(task.expected_stops||[]).map(safe).join("、")}</p></details><form class="stack" id="trial-form"><label for="trial-question">想试试什么调整？</label><input id="trial-question" maxlength="200" placeholder="例如：晚出发20分钟会不会增加风险？" required><button type="submit">开始试算</button></form>
+    <div id="trial-result" aria-live="polite"></div><small>试算只供复核，不覆盖现有方案，不自动确认或实际派车。每次至多2次模型请求。</small></section>`;
+}
+function showTrialResult(task,question,result,output) {
+      if(result.revision!==task.revision) {output.textContent="任务版本已改变，请重新打开。";return;}
+      output.textContent="";
+      const answer=document.createElement("p");answer.className="answer trial-answer";answer.textContent=result.answer;output.append(answer);
+      if(result.source){const source=document.createElement("small");source.textContent="依据："+result.source;output.append(source);}
+      if(result.comparison){
+        const comparison=result.comparison;
+        const box=document.createElement("div");box.className="table-wrap";
+        box.innerHTML=`<table class="trial-table" aria-label="试算结果对比"><thead><tr><th>方案</th><th>等待</th><th>总耗时</th><th>预计返站（UTC）</th><th>返站变化</th><th>新增风险（相对原）</th><th>新增风险（相对当前）</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr><td><strong>${safe(row.label)}</strong>${row.spec?`<small>晚出发 ${fmt(row.spec.delay_minutes)} 分 · ${row.spec.move_later?safe(row.spec.stop_label)+" 后移 "+fmt(row.spec.move_later)+" 站":"不调序"}</small>`:""}</td><td>${duration(row.waiting_seconds)}</td><td>${duration(row.total_operation_seconds)}</td><td>${stamp(row.finish_utc,task.date)}</td><td>${row.finish_change<0?"提前 ":row.finish_change>0?"推迟 ":""}${duration(row.finish_change)}</td><td>${fmt(row.new_risk_original)}</td><td>${fmt(row.new_risk_current)}</td></tr>`).join("")}</tbody></table>`;output.append(box);
+        const selector=document.createElement("select");selector.setAttribute("aria-label","选择待复核候选");selector.id="trial-candidate";
+        for(const row of comparison.rows){const opt=document.createElement("option");opt.value=row.label;opt.textContent=row.label;selector.append(opt);}output.append(selector);
+        const save=document.createElement("button");save.type="button";save.textContent="写入交接草稿（不确认方案）";
+        save.addEventListener("click",()=>{
+          const row=comparison.rows.find(x=>x.label===selector.value);
+          const report=main.querySelector("#draft-report");
+          report.value=result.answer+"\n人工拟复核候选："+row.label+"；预计返站 "+row.finish_utc+"；新增风险（相对原方案） "+row.new_risk_original+" 件。尚未确认。";
+          report.dispatchEvent(new Event("input"));save.textContent="已写入草稿，未保存决定";
+        });output.append(save);
+        const down=document.createElement("button");down.type="button";down.textContent="导出试算记录";
+        down.addEventListener("click",()=>downloadJSON({question,task:task.id,revision:task.revision,comparison,answer:result.answer,selected:selector.value,status:"待人工复核"},`试算-${task.id}.json`));output.append(down);
+      }
+}
+function bindTrial(task) {
+  main.querySelectorAll("[data-trial-example]").forEach(btn=>btn.addEventListener("click",()=>{
+    const ex=snapshot.trial_examples?.[task.id]?.[Number(btn.dataset.trialExample)];
+    if(ex)showTrialResult(task,ex.label,{...ex.result,source:ex.source},main.querySelector("#trial-result"));
+  }));
+  const form=main.querySelector("#trial-form"); if(!form) return;
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const question=form.querySelector("#trial-question").value.trim(), output=main.querySelector("#trial-result");
+    if(!question)return;
+    const button=form.querySelector("button");button.disabled=true;output.textContent="正在理解问题和计算…";
+    try{
+      const result=await request("/api/simulate",{task:task.id,revision:task.revision,question});
+      if(!output.isConnected)return;
+      showTrialResult(task,question,result,output);
+    }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
+  });
+}
 function assistant(task) {
   const local = snapshot.mode === "local";
   return `<section class="panel assistant"><h2>${local ? "AI 分析" : "证据查询"}</h2><p class="muted">${local ? "DeepSeek 辅助分析 · 依据当前数据" : "在线演示 · 不调用模型"}</p>
@@ -224,9 +276,10 @@ function renderDetail(task, archived = false) {
     <table class="comparison"><thead><tr><th scope="col">指标</th><th scope="col">原方案</th><th scope="col">新方案</th><th scope="col">差值</th></tr></thead><tbody>
     ${fields.map(([key, label]) => `<tr><td>${label}</td><td>${metric(task.historical[key], key)}</td><td>${metric(task.suggested[key], key)}</td><td>${metricChange(delta(task.historical[key], task.suggested[key]), key)}</td></tr>`).join("")}
     <tr><td>预计返回</td><td>${stamp(task.returns?.historical, task.date)}</td><td>${stamp(task.returns?.suggested, task.date)}</td><td>—</td></tr></tbody></table></div><p class="source">总耗时 = 行驶（含返程）+ 服务 + 等待。所有时间为模拟估计，不代表实际迟到。</p></section>
-    ${evidence(task)}${archived?"":supplement(task)}<details id="evidence-source" class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">原始路线 ${safe(task.route_id)} · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0</p>${task.history_review ? `<p class="source">旧记录中的审核结果：驳回。</p>` : ""}</details></div>${archived ? "" : assistant(task)}</div>`;
+    ${evidence(task)}${archived?"":supplement(task)}<details id="evidence-source" class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">原始路线 ${safe(task.route_id)} · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0</p>${task.history_review ? `<p class="source">旧记录中的审核结果：驳回。</p>` : ""}</details></div>${archived ? "" : `<div class="stack">${assistant(task)}${trialPanel(task)}</div>`}</div>`;
   if (archived) return;
   bindSupplement(task);
+  bindTrial(task);
   const report = main.querySelector("#draft-report");
   report.value = reportDrafts.get(task.revision) || "用时："+explain(task,"time")+"\n风险："+explain(task,"risk")+"\n人工意见：";
   const remember = () => reportDrafts.set(task.revision, report.value);

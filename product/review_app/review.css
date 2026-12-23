@@ -32,3 +32,9 @@
 #evidence-file{max-width:100%}
 
 .legend-mark{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:middle}.legend-mark.drive{background:#267765}.legend-mark.service{background:#7a9cbb}.legend-mark.wait{background:#d88b2c}
+
+.trial-table{min-width:680px;width:100%;font-size:13px}
+.trial-table small{display:block;color:var(--muted)}
+.trial-answer{white-space:pre-line;overflow-wrap:anywhere}
+#trial-result .table-wrap{overflow-x:auto}
+#trial-result button,#trial-result select{margin-top:8px;margin-right:8px}
