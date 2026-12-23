@@ -9,6 +9,8 @@ from time import monotonic
 import streamlit as st
 
 from src.advisor import consult
+from src.trial_ai import consult_trial
+from src.what_if import raw_available,duration,change
 from src.review_service import prepare_task, queue, new_decision, ReviewError, evidence_request
 from src.review_ai import query_tool, evidence_text
 
@@ -117,6 +119,28 @@ with b:
     if history:
         draft=st.text_area("交接报告草稿（编辑后下载）",history[-1]["answer"],height=250,key=rev+str(len(history)))
         st.download_button("下载报告",draft,f"review-{code}.txt")
+    st.subheader("AI 方案试算")
+    raw_dir=Path(os.getenv("DELIVERY_RAW_DIR",str(ROOT/"data/raw")))
+    if not raw_available(raw_dir) or not all(task["valid"].values()):
+        st.info("暂缺匹配的原始路线或模拟凭证，不能重新计算。可继续查看两套方案。")
+    else:
+        st.caption("历史模拟。试算不覆盖方案、不自动确认。")
+        trial_key="trial"+rev
+        with st.form("trial-form"+rev,clear_on_submit=True):
+            trial_q=st.text_input("想试试怎样调整？",max_chars=200,placeholder="例如：晚出发20分钟会不会增加风险？")
+            if st.form_submit_button("开始试算",disabled=not key) and trial_q.strip():
+                if reserve():
+                    with st.spinner("正在试算…"):
+                        st.session_state[trial_key]=consult_trial(key,trial_q,task,tasks,raw_dir)
+                else:st.warning("已达到请求限制或提交过快。")
+        result=st.session_state.get(trial_key)
+        if result:
+            st.text(result["answer"])
+            if result.get("comparison"):
+                comp=result["comparison"]
+                st.table([{"方案":r["label"],"等待":duration(r["waiting_seconds"]),"返站变化":change(r["finish_change"]),"新增风险（原方案）":r["new_risk_original"],"新增风险（当前）":r["new_risk_current"]} for r in comp["rows"]])
+                selected=st.selectbox("选择待复核候选（不确认）",[r["label"] for r in comp["rows"]],key="candidate"+rev)
+                st.download_button("导出试算记录",json.dumps({"comparison":comp,"answer":result["answer"],"selected":selected,"status":"待人工复核"},ensure_ascii=False,indent=2),"trial-"+code+".json")
 st.subheader("历史决策")
 for r in records:
     st.text(r["version"]+" · "+("保留原方案" if r["side"]=="historical" else "采用新方案")+" · "+r["reason"])

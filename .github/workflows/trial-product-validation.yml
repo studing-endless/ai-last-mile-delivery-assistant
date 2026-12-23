@@ -1,0 +1,51 @@
+name: One-time product UI and DeepSeek holdout validation
+on:
+  push:
+    branches:
+      - 'validation/product-trial-integration-20261223'
+permissions:
+  contents: read
+concurrency:
+  group: delivery-product-holdout-20261223
+  cancel-in-progress: false
+jobs:
+  validation:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies and check browser
+        run: |
+          python -m pip install -r requirements.txt playwright==1.66.1
+          google-chrome --version
+      - name: Test existing and new code without calling DeepSeek
+        run: |
+          python -m unittest discover -s tests
+          node tests/test_session_adapter.js
+          npm install --prefix "$RUNNER_TEMP/js" jsdom@26.1.0 --no-audit --no-fund
+          NODE_PATH="$RUNNER_TEMP/js/node_modules" node tests/test_workbench_dom.js
+      - name: Fetch a bounded slice of official historical data
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          python validation/fetch_trial_routes.py "$RUNNER_TEMP/raw"
+          python validation/build_trial_snapshot.py "$RUNNER_TEMP/raw" "$RUNNER_TEMP/preflight.json"
+      - name: Real browser product validation capped at 12 model requests
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_TEST_API_KEY }}
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          python validation/check_trial_browser.py --data "$RUNNER_TEMP/raw" --output "$RUNNER_TEMP/product_trial_results.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-trial-holdout-results
+          path: ${{ runner.temp }}/product_trial_results.json
+          if-no-files-found: ignore
+          retention-days: 3
