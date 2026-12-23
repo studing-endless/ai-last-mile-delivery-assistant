@@ -1,35 +1,29 @@
-# P5｜可运行的 AI配送方案复核助手
+# 开发说明｜从页面追到数据
 
-## 体验入口
+先打开[工作台](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)查看 B。页面上的数字来自已保存的模拟结果。无需重新规划或调用模型。
 
-- [本地完整工作台](http://127.0.0.1:8770/) 使用独立的 `outputs/review_decisions.sqlite3`，重启后可回看决定。
-- [公开模式的本地预览](http://127.0.0.1:8771/) 使用同一前端和证据规则。只保存当前浏览器会话中的演示决定，不需要原始数据、SQLite 或模型配置。
+| 要查什么 | 入口与处理 |
+|---|---|
+| 时间如何得到 | [路线规划](../src/route_optimizer.py)只优化行驶。再用[时程模拟](../src/schedule_evaluator.py)按顺序计算到达、等待、服务和返回。正式页面读取结果，不实时求解 |
+| 资格和版本 | [复核规则](../src/review_service.py)分别检查两套方案，计算差异，以 revision 标识证据版本。输入变化后重新复核 |
+| 公开演示 | [页面](review_app/workbench.js)负责展示和确认。[会话适配](review_app/session.js)用浏览器临时存储保存选择和理由。不可作为可信审计日志 |
+| 本地持久版 | [本机入口](../review_app.py)只接受本机访问。读取 /api/state，向 /api/decisions 提交任务、版本、方案、理由。版本冲突返回 409，选项或理由错误返回 422。决定及当时证据写入 SQLite 单文件数据库 |
+| 模型 | [分析程序](../src/advisor.py)调用 DeepSeek，使用[只读查询](../src/review_ai.py)。服务端补齐时间与窗口数据，按规则提供排序。旧评估使用的 answer 函数不代表当前 consult 的表现 |
+| Streamlit | [独立服务端页面](../app.py)用当前会话保存决定，独立于本地数据库。支持下载决定，配置模型后可另存报告 |
 
-从仓库根目录分别执行以下命令可重新启动。已有 Streamlit 与 V3 站点入口继续独立运行。
+## 复现公开页面
 
-```powershell
-.\.venv\Scripts\python.exe -B review_app.py --port 8770
-.\.venv\Scripts\python.exe -B review_app.py --mode demo --port 8771
-```
+按[安装说明](../README.md)准备 Python。在仓库根目录运行以下命令。
 
-运行时使用已落盘的 `product/review_app/snapshot.json`。如需重建快照，用 `.\.venv\Scripts\python.exe -B product/build_review_snapshot.py`，仅此导出操作需要本地原始数据与原规划库的只读访问。样本沿用 P3 的 N/B/R/C。R 是真实历史任务上的原型调序回放，4 个新增模拟风险包裹与案例明细可核对；M6-4 原样本第 7 条仍是 2 个。C 保留旧汇总和缺证状态。[PRD 与证据](04-prd.md)
+~~~powershell
+.\.venv\Scripts\python.exe -m product.build_review_demo
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+~~~
 
-本地 AI 可在 `.env` 按 `.env.example` 配置 `REVIEW_AI_PROVIDER=deepseek`、`DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL`、`DEEPSEEK_BASE_URL`，再重启本地服务。选 `glm` 时读取已有 `ZHIPU_*` 配置。快捷问题直接读快照；只有点击「询问模型」才进入付费接口路径。每轮最多 4 次工具调用和 5 次请求，单次超时 20 秒，无自动重试。当前未检测到符合配置要求的 DeepSeek 凭据，本轮真实请求为零。下阶段先用一个短问题验证连通，再用一个已知证据的任务验证工具闭环。价格和模型可用性应以调用前的官方数据为准。[DeepSeek 工具调用](https://api-docs.deepseek.com/guides/tool_calls/) · [模型和价格](https://api-docs.deepseek.com/quick_start/pricing/)
+生成器读取 [固定快照](review_app/snapshot.json)，把页面、样式和数据写入 docs/review/index.html。静态版用预先算好的资格，不调用本机接口。不要直接双击模板文件。测试通过后核对生成结果与发布版本，避免手改两套数据。
 
-## 实现与验证记录
+## 配置和排查
 
-| PRD | 完成内容及实际验证 |
-| --- | --- |
-| A01/A02 工作台与方案详情 | 固定任务排序 R、B、N，C 单列。B 显示等待 +1,347.7 秒及站点 BP，R 展示 4 个同站点的窗口证据和跨日返回，C 展示汇总且保留缺失值。已在 Chromium 1440px 和 390px 交互验证 |
-| A03/A05 门槛与决定 | P3 的界面标志改为后端依据版本、站序、比较口径、时间一致性及风险明细计算。受控测试覆盖漏站、重复、未返站、口径变化、缺风险明细、有新增对象但净数量不变、过时版本和空理由。浏览器实测 C 禁选、B 保留历史、R 人工填写理由后采用 |
-| A04 历史与导出 | SQLite 事务写入与方案版本唯一键防止重试覆盖已有决定。历史可查任务和最终选项，回看取保存时的证据，JSON 严格序列化。浏览器本地流程使用隔离 QA SQLite，公开模式验证独立会话和无数据库写入 |
-| A06 只读辅助 | 模拟 DeepSeek 的工具请求与回传，验证参数、跨任务证据、未授权工具、超时/限流报错和轮次上限。解释正文由已选工具的结构化证据生成。浏览器在未配置环境中验证提示与人工流程降级，公开预览未出现外部网络访问 |
+本地仅需在根目录 .env 设置 DEEPSEEK_API_KEY。模型固定为 deepseek-flash。公开服务不提供付费对话。Streamlit 从服务端环境或 Secrets 取密钥，禁止写入静态资源。限流仅适用于 Streamlit，单进程每日 40 轮、每会话 6 轮，全局间隔 3 秒、会话间隔 8 秒。重启会影响计数。每轮最多两次模型请求，每次超时设置 20 秒，不自动重试。
 
-项目 `.venv` 全量 **169 项测试通过**，其中 P5 新增 **12 项**。浏览器首轮验证通过。截图和浏览器脚本保存在本地 `outputs/p5-browser/`，其中的隔离测试 (QA) 数据库和截图属于本地验收材料。无真实模型质量评估结果。
-
-## 这次开发记录的取舍
-
-- 旧 C 只有风险计数。导出保留原汇总，后端在缺当次站序和包裹证据时锁定选择，杜绝访客把只看见汇总误当作完成了证据复核。
-- P3 的会话决策适合演示。正式本地模式新增历史快照表，以证据哈希作为版本键。浏览器重复提交相同决定返回已有记录，改变此版本决定的请求会被拒绝。
-- 测试中的相同风险总数也可能换成不同包裹，采用 `(站点, 包裹)` 集合差。算法与历史评估保留。原型样本只有离线模拟输入，不用于派单。
-- 本轮未覆盖线上部署。后续 P6 需要确认真实 DeepSeek 连通与独立分析表现，并执行整体验收。正式公开部署须另行确认。
+遇到数字不同，先核对任务、版本、单位和来源。遇到模型不可用，回详情看证据。不要把旧版模型测试脚本当作免费回归测试。

@@ -1,16 +1,18 @@
 # AI配送方案复核助手
 
-**少开 18 分 43 秒，为什么反而晚结束 3 分 44.7 秒？** 发车前，配送规划员要判断新方案是否值得采用。打开 B，查看时间差，再查到 BP 站多等了 22 分 27.7 秒。你可以保留历史方案，写下取舍并导出决定。
+**送同一批包裹，为什么开车时间短了，收工却更晚？** 发车前，配送规划员要判断新方案是否值得采用。情景 B 的新路线少开 18 分 43 秒，却在 BP 站多等了 22 分 27.7 秒。其他用时不变，预计晚收工 3 分 44.7 秒。规划员可以保留原方案，也可以说明理由后选择新方案。
 
-**[立即体验复核工作台](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)** · [产品官网](https://studing-endless.github.io/ai-last-mile-delivery-assistant/) · [Streamlit 复核工作台](https://ai-last-mile-assistant.streamlit.app/) · [页面改进与回放结果](product/09-review.md)
+**[立即体验复核工作台](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)** · [产品官网](https://studing-endless.github.io/ai-last-mile-delivery-assistant/) · [Streamlit 复核工作台](https://ai-last-mile-assistant.streamlit.app/) · [按角色阅读](product/09-review.md)
 
 **[观看本地 DeepSeek 实录](https://studing-endless.github.io/ai-last-mile-delivery-assistant/#video)** · [复验结果与失败记录](product/final-validation.md#冻结前复验) · [产品开发过程](#产品从哪里来)
 
-无需登录或安装。试着打开 B → 查看主要等待站点 → 选择方案并说明理由 → 回看并导出。决定只保留在当前浏览器会话，不触发发车。请勿输入私人信息。
+无需登录或安装。试着打开 B → 查看主要等待站点 → 选择方案并说明理由 → 回看并导出。截图编号见操作图解。决定只保留在当前浏览器会话，不触发发车。请勿输入私人信息。
 
-[![四个复核情景来自三条历史路线](product/09-assets/queue.png)](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)
+[![四个复核情景来自三条历史路线](product/screens/queue.png)](https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/)
 
-**看证据，再决定。** 4 个情景来自 3 条路线。N 和 B 用同一条历史路线比较不同建议。R 有调序后的风险明细，C 只有汇总，不能凭理由绕过限制。所有决定仅用于模拟。
+[看图学操作](product/04-prd.md) · [运行与排错](product/05-development.md) · [逐项验收](product/06-acceptance.md)
+
+**看证据，再决定。** 4 个情景来自 3 条路线。N 和 B 用同一条历史路线比较不同建议。R 能逐件核对哪些包裹可能错过允许配送时段。C 只有风险数量，缺少明细，不能提交。所有决定仅用于模拟。
 
 ## AI 如何参与复核
 
@@ -18,7 +20,7 @@
 
 - **查原因**　模型选择只读工具，程序补齐同版本时间与窗口证据。可以继续问等待来源、哪些改善假设需要验证。
 - **核风险**　R 可逐件检查。C 缺明细，助手应说明已知与未知。方案资格由程序校验，只有人可以填写理由并确认。
-- **写报告**　模型生成可修改的意见，程序附上原始数字。首次测试出现过编造凭证、错误选择来源及任务排序失误。[真实测试与修复记录](product/final-validation.md)
+- **写报告**　本地模型起草意见，程序附上数据。网页固定查询只生成说明。草稿需人工核对，导出决定不会保存草稿。首次测试出现过编造凭证、错误选择来源及任务排序失误。[真实测试与修复记录](product/final-validation.md)
 
 ## 产品从哪里来
 
@@ -41,11 +43,11 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe review_app.py
 ```
 
-[本地工作台](http://127.0.0.1:8770/) 用 SQLite 保存人工决定。运行 python -m unittest discover -s tests 可离线测试，python -m product.build_review_demo 从审查过的快照生成静态工作台。
+[本地工作台](http://127.0.0.1:8770/) 用 SQLite 单文件数据库保存人工决定。运行 python -m unittest discover -s tests 可离线测试，python -m product.build_review_demo 从审查过的快照生成静态工作台。
 
-云端 app.py 只读服务端 DEEPSEEK_API_KEY。每会话最多 6 轮，间隔 8 秒，单进程每天 40 轮，每轮最多 2 次请求，无自动重试。重启或多实例会重置或分散限额，不能替代账户预算。请勿输入隐私，启用前使用单独的低余额账户并检查用量。
+Streamlit 服务端配置见[开发说明](product/05-development.md)。请勿输入隐私，启用前使用单独的低余额账户并检查用量。
 
 ## 许可证
 
 - **项目代码。** 原创项目代码及随附的软件文档采用 MIT 许可证，版权归 `studing-endless`（2026 年）。第三方依赖适用各自的许可证。[MIT 许可文件](LICENSE)
-- **Amazon 数据与派生展示。** Amazon 挑战赛数据由 AWS 开放数据登记页发布，按 CC BY-NC 4.0 提供，使用和分享须遵守署名、非商业性使用等条款。路线样本清单、离线模拟指标和截图包含来自该数据的派生内容，MIT 授权不覆盖这些内容。公开候选文件只包含复现所需的公开路线标识、选样元数据与展示材料。原始数据从官方来源单独获取。[AWS 数据登记页](https://registry.opendata.aws/amazon-last-mile-challenges/) · [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
+- **Amazon 数据与派生展示。** Amazon 挑战赛数据由 AWS 开放数据登记页发布，按 CC BY-NC 4.0 提供，使用和分享须遵守署名、非商业性使用等条款。路线样本清单、离线模拟指标和截图包含来自该数据的派生内容，MIT 授权不覆盖这些内容。公开文件只包含复现所需的公开路线标识、选样元数据与展示材料。原始数据从官方来源单独获取。[AWS 数据登记页](https://registry.opendata.aws/amazon-last-mile-challenges/) · [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)

@@ -2,19 +2,19 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.8 Inter,"Microsoft YaHei",sans-serif;color:#18362c;background:#f6f6ef}header{background:#113b30;color:white}main,section,nav{width:min(1160px,90%);margin:auto}nav{display:flex;justify-content:space-between;padding:22px 0;font-weight:bold}a{color:inherit}section{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:5%;padding:54px 0 78px}h1{font-size:clamp(34px,4vw,60px);line-height:1.25;margin:16px 0}em{color:#ffb574;font-style:normal}img{width:100%;border-radius:14px;display:block}small{color:#bcddce}.cta{display:inline-block;border-radius:9px;background:#ffb574;color:#142d24;padding:12px 22px;text-decoration:none;font-weight:bold;margin:8px 16px 8px 0}main{padding:32px 0}article{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}div.card{padding:22px;border:1px solid #dae0d7;background:white;border-radius:14px}h3{margin:0}footer{margin-top:36px;font-size:14px} @media(max-width:800px){section,article{display:block}section{padding:15px 0 32px}img,.card{margin-top:22px}}
 </style></head><body><header><nav>AI配送方案复核助手 <a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant">GitHub ↗</a></nav><section><div><small>LAST MILE　/　发车前的方案选择</small>
-<h1>少开了 18 分钟，<br><em>为什么反而晚收工？</em></h1>
-<p>配送规划员拿到新路线，先看异常、再核对站点证据。AI 帮你解释取舍，最后由你决定是否采用。</p>
-<a class="cta" href="./review/index.html">体验配送方案复核 →</a><a href="https://ai-last-mile-assistant.streamlit.app/">服务端工作台 ↗</a>
-<p><small>免登录体验 · 固定离线情景 · 选择仅保存在本次会话</small></p><a href="#video">观看本地 DeepSeek 复核实录 ↓</a></div><a href="./review/index.html"><img src="review/queue.png" alt="复核工作台实拍，三个可处理情景和一个受阻情景"></a></section></header>
+<h1>开车时间短了，<br><em>为什么反而晚收工？</em></h1>
+<p>发车前，配送规划员要比较原方案和新方案。车到得早，收货方却可能还没准备好。查清在哪里等、等多久，再决定用哪套方案。</p>
+<a class="cta" href="./review/index.html">体验配送方案复核 →</a><a href="https://ai-last-mile-assistant.streamlit.app/">单页体验 ↗</a>
+<p><small>免登录 · 网页只查已保存的数据 · 实时 AI 见本地实录</small></p><a href="#video">观看本地 DeepSeek 复核实录 ↓</a></div><a href="./review/index.html"><img src="review/queue.png" alt="复核工作台实拍，三个可处理情景和一个受阻情景"></a></section></header>
 <main><h2>打开情景 B，做一次发车前复核</h2><article>
-<div class="card"><h3>01　找异常</h3>建议方案少开 18 分 43 秒，总作业却增加 3 分 44.7 秒。仅凭行驶时间容易漏掉问题。</div>
-<div class="card"><h3>02　核对 BP 站</h3>提前到达后多等了 22 分 27.7 秒，超过行驶节省。计划服务时间没有变化。</div>
-<div class="card"><h3>03　记录选择</h3>权衡等待与行驶成本，写下理由。回看选择依据并导出。情景 C 缺少包裹明细，不能靠理由放行。</div></article>
+<div class="card"><h3>01　找异常</h3>建议方案少开 18 分 43 秒，从发车到返回配送站却多用 3 分 44.7 秒。</div>
+<div class="card"><h3>02　核对 BP 站</h3>按协调世界时（UTC），预计 17:07:32.3 到站，17:30 才能开始服务。多等了 22 分 27.7 秒，超过行驶节省。</div>
+<div class="card"><h3>03　记录选择</h3>选择方案并填写理由，再回看或导出。决定只保留在当前会话，不会发车。</div></article>
 <h2 id="video">看一次完整复核</h2>
 <p>本地 Chrome 录屏 · 中文字幕，无旁白。DeepSeek 真实调用，配送结果为离线模拟。人工确认环节使用隔离的演示记录。公网暂不开放付费对话。</p>
 <video controls playsinline preload="metadata" poster="review/queue.png" style="display:block;width:100%;max-width:1020px;margin:auto;border-radius:14px" src="review/demo.mp4"></video>
 <p><a href="review/demo.mp4">单独打开视频</a>　·　<a href="./review/index.html">自己试一次复核</a></p>
 <h2>为什么不能直接采用 AI 建议？</h2>
-<p>真实复验中，模型仍把节省时间的 N 排在最前。工作台按新增履约风险优先，实际显示 R → B → N，C 缺少证据，单独列出。由程序核对依据，最后由人决定。尚未开展用户实验，没有复核效率提升结论。</p>
-<p><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/01-product-research.md">调研</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/02-product-requirements.md">需求取舍</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/04-prd.md">原型与产品设计</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/05-development.md">开发</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/final-validation.md">真实评估与复验</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/09-review.md">迭代复盘</a></p>
+<p>模型曾建议先看最省时的 N。工作台按规则先列出 R，因为有 4 个包裹可能错过约定时段。C 缺少当次明细，只能查看汇总。AI 草稿仍可能写入没有依据的判断，最终由人核实。尚未开展真实用户测试。</p>
+<p><a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/01-product-research.md">调研</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/02-product-requirements.md">需求取舍</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/04-prd.md">四页操作图解</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/05-development.md">开发</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/final-validation.md">真实评估与复验</a>　·　<a href="https://github.com/studing-endless/ai-last-mile-delivery-assistant/blob/main/product/09-review.md">按角色阅读</a></p>
 <footer>个人非商业学习项目 · <a href="https://registry.opendata.aws/amazon-last-mile-challenges/">Amazon Last Mile Routing Research Challenge Dataset</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> · 历史数据摘录与离线模拟，未验证真实运营收益或人工效率。</footer></main></body></html>
