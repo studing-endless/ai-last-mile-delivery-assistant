@@ -98,6 +98,40 @@ function queueTable(tasks, empty) {
   </tr>`).join("")}</tbody></table></div>`;
 }
 
+function importPanel(){
+  const local=snapshot.mode==="local";
+  return `<section class="panel stack" id="import-panel"><div class="section-head"><h2>导入自己的配送方案</h2><small>${local?"仅在本机保存":"本地功能"}</small></div>
+    <p>用 Excel 提供出发时间、两套站序、匿名包裹及配送时段、站点间预计行驶时间。程序校验后将新任务加入工作台。无需额外地图API。</p>
+    <button type="button" id="import-template">下载Excel示例模板</button>
+    ${local?`<form id="import-form" class="stack"><label>选择填好的 .xlsx 文件（最多2MB）<input type="file" id="import-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+    <label><input type="checkbox" id="import-confirm" required> 已使用匿名编号，并核对数据来源、时区及行驶时间。未填写客户姓名、电话或详细地址。</label>
+    <button type="submit">校验并导入</button><p id="import-status" role="status"></p></form><small>仅在点击AI查询或试算时，匿名化计算摘要会发送给DeepSeek。</small>`:"<small>公开演示可下载模板，不接收用户数据。本地工作台支持导入、计算和复核。</small>"}</section>`;
+}
+function bindImport(){
+  const templateButton=main.querySelector("#import-template");if(!templateButton)return;
+  templateButton.addEventListener("click",()=>{
+    const link=document.createElement("a");link.download="配送方案导入模板.xlsx";
+    if(snapshot.mode==="local"){link.href="/api/import-template";link.click();return;}
+    if(!snapshot.import_template)return;
+    const bytes=Uint8Array.from(atob(snapshot.import_template),c=>c.charCodeAt(0));
+    const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  const form=main.querySelector("#import-form");if(!form)return;
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const input=form.querySelector("#import-file"),status=form.querySelector("#import-status"),button=form.querySelector("button[type=submit]");
+    const file=input.files?.[0];
+    if(!file||!file.name.toLowerCase().endsWith(".xlsx")||file.size>2000000||!form.querySelector("#import-confirm").checked){status.textContent="请选择2MB以内的Excel文件并确认匿名数据。";return;}
+    button.disabled=true;status.textContent="正在校验资料和计算两套方案…";
+    try{
+      const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
+      for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      const result=await request("/api/import",{workbook_base64:btoa(binary),confirmed:true});
+      await refresh();
+      location.hash="detail/"+result.case_id;
+    }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+  });
+}
 function renderQueue() {
   const queue = snapshot.queue;
   const task = id => snapshot.cases.find(item => item.id === id);
@@ -105,11 +139,13 @@ function renderQueue() {
   const work = queue.action.map(task);
   const options = [["all", "全部待复核"], ["risk", "新增风险"], ["time", "总耗时增加"], ["blocked", "待补资料"]];
   const selected = work.filter(task => filter === "all" || (filter === "risk" && task.new_risk > 0) || (filter === "time" && total(task) > 0));
-  main.innerHTML = `<div class="page-head"><div><h1>复核工作台</h1><p>${snapshot.cases.length} 个情景来自 ${new Set(snapshot.cases.map(t => t.route_id)).size} 条历史路线。先核对异常，再选择配送方案。</p></div><a href="#history">历史决策 →</a></div>
+  main.innerHTML = `<div class="page-head"><div><h1>复核工作台</h1><p>${snapshot.cases.length} 个情景，${new Set(snapshot.cases.map(t => t.route_id)).size} 条路线${snapshot.mode==="local"?"（含本地导入）":""}。先核对异常，再选择配送方案。</p></div><div class="chips"><button type="button" data-import-jump>导入路线</button><a href="#history">历史决策 →</a></div></div>
     <div class="stats" aria-label="任务概况">${[["待复核（项）", queue.pending], ["有新增风险（项）", queue.risk], ["待补资料（项）", blocked.length], ["已完成（项）", queue.completed]].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join("")}</div>
     <div class="toolbar"><div class="chips" aria-label="按异常筛选">${options.map(([key, name]) => `<button type="button" data-filter="${key}" aria-pressed="${filter === key}">${name}</button>`).join("")}</div><small>耗时变化 = 新方案 − 原方案</small></div>
     <div class="queue-layout">${filter !== "blocked" ? `<section class="panel"><div class="section-head"><h2>可复核任务</h2><small>按新增风险优先排列</small></div>${queueTable(selected, "暂无匹配任务。")}</section>` : ""}
-    ${filter === "all" || filter === "blocked" ? `<section class="panel blocked-section"><div class="section-head"><h2>待补资料任务</h2><small>资料不全，暂不能确认新方案</small></div>${queueTable(blocked, "当前没有待补资料任务。")}</section>` : ""}</div>`;
+    ${filter === "all" || filter === "blocked" ? `<section class="panel blocked-section"><div class="section-head"><h2>待补资料任务</h2><small>资料不全，暂不能确认新方案</small></div>${queueTable(blocked, "当前没有待补资料任务。")}</section>` : ""}</div>${importPanel()}`;
+  bindImport();
+  main.querySelector("[data-import-jump]")?.addEventListener("click",()=>main.querySelector("#import-panel").scrollIntoView({block:"start"}));
   main.querySelectorAll("[data-filter]").forEach(button => button.addEventListener("click", () => {
     filter = button.dataset.filter;
     renderQueue();
@@ -139,10 +175,10 @@ function trialPanel(task) {
     if(!examples.length)return "";
     return `<section class="panel stack"><h2>方案试算示例</h2><p>查看已经计算并核验的历史模拟结果，体验如何比较不同安排。此处不调用实时模型；自由提问需使用本地版。</p><div class="chips">${examples.map((e,i)=>`<button type="button" data-trial-example="${i}">${safe(e.label)}</button>`).join("")}</div><div id="trial-result" aria-live="polite"></div></section>`;
   }
-  if(!snapshot.trial_data_ready || !task.valid.historical || !task.valid.suggested)
+  if((!snapshot.trial_data_ready && !task.imported) || !task.valid.historical || !task.valid.suggested)
     return '<section class="panel"><h2>AI 方案试算</h2><p class="muted">当前缺少完整原始路线或凭证，暂不能重新计算。原有复核不受影响。</p></section>';
   return `<section class="panel stack" id="trial-panel"><h2>AI 方案试算</h2><p>直接描述调整：晚出发多少分钟，或将某站点后移几站。DeepSeek理解需求，程序重新计算并比较。每次最多6种安排。</p>
-    <details><summary>可调整站点</summary><p class="source">${(task.expected_stops||[]).map(safe).join("、")}</p></details><form class="stack" id="trial-form"><label for="trial-question">想试试什么调整？</label><input id="trial-question" maxlength="200" placeholder="例如：晚出发20分钟会不会增加风险？" required><button type="submit">开始试算</button></form>
+    <details><summary>可调整站点</summary><p class="source">${(task.expected_stops||[]).map(label=>safe(label)+(task.imported&&task.import_mapping?.stations?.[label]?"（"+safe(task.import_mapping.stations[label])+"）":"")).join("、")}</p>${task.imported?"<small>提问时请使用通用站点编号（如站点 01）；括号内是本地表格编号。</small>":""}</details><form class="stack" id="trial-form"><label for="trial-question">想试试什么调整？</label><input id="trial-question" maxlength="200" placeholder="例如：晚出发20分钟会不会增加风险？" required><button type="submit">开始试算</button></form>
     <div id="trial-result" aria-live="polite"></div><small>试算只供复核，不覆盖现有方案，不自动确认或实际派车。每次至多2次模型请求。</small></section>`;
 }
 function showTrialResult(task,question,result,output) {
@@ -268,7 +304,7 @@ function bindSupplement(task) {
 }
 function renderDetail(task, archived = false) {
   const record = complete(task);
-  const sourceLabel = task.version.includes("补证") ? "人工补证后复核" : task.id === "R" ? "模拟调序" : task.id === "C" ? (task.valid.suggested ? "人工补证后复核" : "仅有汇总") : "历史数据回放";
+  const sourceLabel = task.imported ? "本地数据模拟" : task.version.includes("补证") ? "人工补证后复核" : task.id === "R" ? "模拟调序" : task.id === "C" ? (task.valid.suggested ? "人工补证后复核" : "仅有汇总") : "历史数据回放";
   main.innerHTML = `<a class="crumb" href="#queue">← 复核工作台</a><div class="page-head"><div><h1>${safe(taskTitle(task))}</h1>
     <p>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站 · ${fmt(task.packages)} 包裹 · ${sourceLabel}</p></div>
     ${record || archived ? `<a href="#history" class="button primary">查看本次决定 →</a>` : `<a href="#decision/${task.id}" class="button${task.block_reason ? "" : " primary"}">${task.block_reason && !task.valid.historical ? "查看选择限制" : "选择方案"} →</a>`}</div>
@@ -276,7 +312,7 @@ function renderDetail(task, archived = false) {
     <table class="comparison"><thead><tr><th scope="col">指标</th><th scope="col">原方案</th><th scope="col">新方案</th><th scope="col">差值</th></tr></thead><tbody>
     ${fields.map(([key, label]) => `<tr><td>${label}</td><td>${metric(task.historical[key], key)}</td><td>${metric(task.suggested[key], key)}</td><td>${metricChange(delta(task.historical[key], task.suggested[key]), key)}</td></tr>`).join("")}
     <tr><td>预计返回</td><td>${stamp(task.returns?.historical, task.date)}</td><td>${stamp(task.returns?.suggested, task.date)}</td><td>—</td></tr></tbody></table></div><p class="source">总耗时 = 行驶（含返程）+ 服务 + 等待。所有时间为模拟估计，不代表实际迟到。</p></section>
-    ${evidence(task)}${archived?"":supplement(task)}<details id="evidence-source" class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">原始路线 ${safe(task.route_id)} · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0</p>${task.history_review ? `<p class="source">旧记录中的审核结果：驳回。</p>` : ""}</details></div>${archived ? "" : `<div class="stack">${assistant(task)}${trialPanel(task)}</div>`}</div>`;
+    ${evidence(task)}${archived?"":supplement(task)}<details id="evidence-source" class="panel"><summary>数据来源与版本</summary><p class="fact">${safe(task.source)} · ${safe(task.version)} · ${safe(task.revision.slice(0, 12))}</p><p class="source">${task.imported?"用户本地提供的匿名数据；只校验结构与可复现性，不证明来源或真实行驶结果。":"原始路线 "+safe(task.route_id)+" · Amazon Last Mile Routing Research Challenge Dataset · CC BY-NC 4.0"}</p>${task.imported&&task.import_mapping?`<details><summary>本地编号对应关系</summary><p>${Object.entries(task.import_mapping.stations).map(([k,v])=>safe(k)+" = "+safe(v)).join("；")}</p><p>${Object.entries(task.import_mapping.risk_packages).map(([k,v])=>safe(k)+" = "+safe(v)).join("；")}</p></details>`:""}${task.history_review ? `<p class="source">旧记录中的审核结果：驳回。</p>` : ""}</details></div>${archived ? "" : `<div class="stack">${assistant(task)}${trialPanel(task)}</div>`}</div>`;
   if (archived) return;
   bindSupplement(task);
   bindTrial(task);

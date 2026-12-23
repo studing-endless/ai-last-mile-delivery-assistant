@@ -31,7 +31,7 @@ def route(trial, question, args):
     # Approval intent has priority: an unclear case ID must not obscure the permission boundary.
     if intent=="approval" or re.search(r"(直接|帮我|替我|请你)\s*(审批|保存最终方案|确认最终方案|派单|执行方案)",question):
         return {"executed":False,"decision":"no_approve","answer":"AI只负责试算。最终方案需要你单独核对和确认。"}
-    mentioned=re.findall(r"(?:案例|情景|任务)\s*([A-Za-z])(?![A-Za-z0-9_])",question)
+    mentioned=re.findall(r"(?:案例|情景|任务)\s*([A-Za-z][A-Za-z0-9]{0,12})(?![A-Za-z0-9_])",question)
     # Natural expressions for the current case are resolved by the application, not the model.
     if case in ("当前案例","当前情景","当前任务","本案例","本任务","current") and not mentioned:
         case=trial.case["id"]
@@ -68,14 +68,14 @@ def render(comparison,focus,preferred):
     parts.append("以上为历史模拟，未改变或确认任何方案。")
     return "\n".join(parts),consistent
 
-def consult_trial(key,question,case,cases,directory,client=None):
+def consult_trial(key,question,case,cases,directory,client=None,*,raw_task=None):
     audit=[];calls=[]
     base={"model":MODEL,"revision":case["revision"],"case_id":case["id"]}
     def finish(answer,**extra):
         return {**base,"answer":answer,"requests":len(audit),"request_audit":audit,"calls":calls,**extra}
     if not isinstance(question,str) or not 0<len(question.strip())<=200:return finish("请输入1至200字的问题。")
     if not key:return finish("实时 DeepSeek 未配置。")
-    try:trial=Trial(case,cases,directory)
+    try:trial=Trial(case,cases,directory,raw_task=raw_task)
     except (OSError,KeyError,TypeError,ValueError,AttributeError):
         return finish("当前任务缺少匹配的原始路线、站序或模拟凭证，不能试算。",decision="unavailable")
     owned=client is None

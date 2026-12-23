@@ -1,6 +1,8 @@
 """Local entry point for the offline review workbench. The V3 app is independent."""
 
 import argparse
+import base64
+import binascii
 import json
 import logging
 import secrets
@@ -15,6 +17,7 @@ from time import monotonic
 from src.review_ai import live_answer, config
 from src.trial_ai import consult_trial
 from src.what_if import raw_available
+from src.import_delivery import MAX_BYTES, ImportStore, make_case, parse_workbook, template
 from src.review_service import DecisionStore, ReviewError, encode, keep_first, new_decision, prepare_task, queue, supplement_task
 
 
@@ -67,6 +70,15 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
     if database:
         overrides = {task["id"]: (base, task) for base, task in database.supplements()}
         tasks = [overrides[t["id"]][1] if t["id"] in overrides and overrides[t["id"]][0] == t["revision"] else t for t in tasks]
+    imports = ImportStore(db_path) if database else None
+    imported_raw = {}
+    if imports:
+        for item in imports.list():
+            imported, raw = make_case(item, source["dataset_version"])
+            if imported["id"] in imported_raw or any(t["id"]==imported["id"] for t in tasks):
+                raise ReviewError(409,"本地导入任务编号冲突。")
+            tasks.append(imported)
+            imported_raw[imported["id"]]=raw
     by_id = {task["id"]: task for task in tasks}
     task_lock = Lock()
 
@@ -74,11 +86,12 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
         def log_message(self, format, *args):
             return  # Do not log questions, reasons or tool evidence.
 
-        def reply(self, status, result, mime="application/json", cookie=None):
+        def reply(self, status, result, mime="application/json", cookie=None, attachment=None):
             body = result if isinstance(result, bytes) else encode(result).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", f"{mime}; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            if attachment:self.send_header("Content-Disposition", "attachment; filename="+attachment)
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
@@ -108,6 +121,8 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                 if self.path in FILES:
                     file, mime = FILES[self.path]
                     self.reply(200, file.read_bytes(), mime)
+                elif self.path == "/api/import-template":
+                    self.reply(200,template(),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",attachment="delivery-import-template.xlsx")
                 elif self.path == "/api/state":
                     _, history, cookie = self.session()
                     self.reply(200, {"cases": tasks, "mode": mode,
@@ -125,12 +140,32 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                 self.check_host()
                 if self.headers.get("Origin") != f"http://{self.headers['Host']}":
                     raise ReviewError(403, "请求来源无效，请从本工作台提交。")
-                if self.path not in ("/api/decisions", "/api/assistant", "/api/evidence", "/api/simulate"):
+                if self.path not in ("/api/decisions", "/api/assistant", "/api/evidence", "/api/simulate","/api/import"):
                     raise ReviewError(404, "找不到该操作。")
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= (128000 if self.path == "/api/evidence" else 20000) or self.headers.get_content_type() != "application/json":
+                limit = ((MAX_BYTES*4//3)+4096 if self.path=="/api/import" else 128000 if self.path=="/api/evidence" else 20000)
+                if not 0 < length <= limit or self.headers.get_content_type() != "application/json":
                     raise ReviewError(400, "提交格式不正确。")
                 payload = json.loads(self.rfile.read(length))
+                if self.path=="/api/import":
+                    if mode!="local":raise ReviewError(403,"公开演示不上传用户数据。")
+                    if not isinstance(payload,dict) or set(payload)!={"workbook_base64","confirmed"} or payload["confirmed"] is not True or not isinstance(payload["workbook_base64"],str):
+                        raise ReviewError(400,"请确认匿名数据、时区和行驶时间来源后导入。")
+                    try:content=base64.b64decode(payload["workbook_base64"],validate=True)
+                    except (ValueError,binascii.Error):raise ReviewError(400,"上传文件格式无效。") from None
+                    data=parse_workbook(content)
+                    imported,raw=make_case(data,source["dataset_version"])
+                    with task_lock:
+                        if imported["id"] in by_id:
+                            if imported["id"] not in imported_raw or by_id[imported["id"]]["route_id"]!=imported["route_id"]:raise ReviewError(409,"任务编号冲突。")
+                            self.reply(200,{"case_id":imported["id"],"revision":by_id[imported["id"]]["revision"],"created":False})
+                            return
+                        if len(imported_raw)>=50:raise ReviewError(422,"本地最多保存50个导入任务，请使用新的本地数据库。")
+                        imports.save(imported["id"],data)
+                        imported_raw[imported["id"]]=raw
+                        tasks.append(imported);by_id[imported["id"]]=imported
+                    self.reply(200,{"case_id":imported["id"],"revision":imported["revision"],"created":True})
+                    return
                 if not isinstance(payload, dict) or not isinstance(payload.get("task"), str):
                     raise ReviewError(400, "提交需指定复核任务。")
                 task = by_id.get(payload["task"])
@@ -161,9 +196,10 @@ def create_server(port=8770, *, mode="local", db_path=ROOT / "outputs/review_dec
                     settings = config(ROOT)
                     if not settings:
                         raise ReviewError(503, "请配置 DeepSeek 后试算。")
-                    if not raw_available(raw_dir):
+                    raw_task=imported_raw.get(task["id"])
+                    if raw_task is None and not raw_available(raw_dir):
                         raise ReviewError(422, "原始数据未配置，无法重新计算本路线。")
-                    result = consult_trial(settings[-1],payload.get("question"),task,tasks,raw_dir)
+                    result = consult_trial(settings[-1],payload.get("question"),task,tasks,raw_dir,raw_task=raw_task)
                     AI_AUDIT.info(encode({"task":task["id"],"operation":"read_only_trial","requests":result["requests"],
                                           "request_audit":result.get("request_audit",[])}))
                     self.reply(200,result)

@@ -17,6 +17,7 @@ def build():
                  mode="demo")
     # Recorded offline calculations only; refuse stale snapshots.
     examples=json.loads(read("trial_examples.json"))
+    state["import_template"]=read("import_template.b64").strip()
     state["trial_examples"]={task["id"]:[e for e in examples.get(task["id"],[]) if e["result"]["revision"]==task["revision"]] for task in tasks}
     data = json.dumps(state, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")
     html = read("index.html")
