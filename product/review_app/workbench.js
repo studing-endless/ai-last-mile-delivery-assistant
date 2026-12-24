@@ -51,6 +51,48 @@ function complete(task) {
   return snapshot.records.find(record => record.revision === task.revision);
 }
 
+const riskLabels = {added:"新增", worsened:"已有风险恶化", improved:"已有风险改善", resolved:"已消除", unchanged:"持续且程度不变"};
+const attention = task => task.risk_attention ?? (task.new_risk > 0 || task.suggested?.risk_package_count > 0);
+
+function windowSummary(report) {
+  if (!report) return "有效时段覆盖、既有风险变化和同站冲突未核实。";
+  const c = report.coverage;
+  const ratio = c.ratio == null ? "覆盖率不适用" : (100*c.ratio).toFixed(1)+"%";
+  const changes = Object.entries(riskLabels).map(([id, label]) => label + " " + report.changes[id] + " 件");
+  return `有效时段 ${c.valid}/${c.total} 件（${ratio}），未指定 ${c.unspecified} 件，无效 ${c.invalid} 件。${changes.join("，")}；两侧均有风险 ${report.changes.worsened + report.changes.improved + report.changes.unchanged} 件，新方案有风险 ${report.remaining} 件，同站窗口冲突 ${report.conflicts.length} 站。`;
+}
+
+function conflictEvidence(report, day) {
+  if (!report?.conflicts.length) return "";
+  return `<div class="notice"><strong>同站配送时段冲突</strong><p>模型每站只访问一次，该站包裹共用一次服务开始时间。下列两段没有共同可用时刻，实际送达需另行核对。</p>
+    ${report.conflicts.map(row => `<p><strong>${safe(row.stop)}</strong> · ${row.windows.map(entry => `${safe(entry.package)} ${stamp(entry.window[0],day)} – ${stamp(entry.window[1],day)}`).join("；")}<br>原方案服务 ${stamp(row.historical_service,day)} · 新方案服务 ${stamp(row.service,day)}</p>`).join("")}</div>`;
+}
+
+function windowEvidence(report, day) {
+  const rows = report?.rows ?? [];
+  const offset = (seconds, reason) => (reason === "before_window" ? "过早 " : reason ? "超时 " : "") + duration(seconds);
+  const summary = `<p>${windowSummary(report)} 未指定时段无法核验是否准时。</p>`;
+  const table = rows.length ? `<details><summary>查看全部风险对象及时间依据</summary><div class="table-wrap">
+    <table><thead><tr><th>站点与包裹</th><th>允许时段（UTC）</th><th>原服务 / 新服务（UTC）</th><th>变化及超出时长</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${safe(r.stop)} · ${safe(r.package)}</td><td>${stamp(r.window[0],day)} – ${stamp(r.window[1],day)}</td>
+      <td>${stamp(r.historical_service,day)} / ${stamp(r.service,day)}</td>
+      <td>${riskLabels[r.change]} · ${offset(r.historical_seconds,r.historical_reason)} → ${offset(r.suggested_seconds,r.reason)}</td></tr>`).join("")}
+    </tbody></table></div></details>` : "";
+  return `<section class="panel"><h2>配送时段覆盖与风险变化</h2>${summary}${table}</section>`;
+}
+
+function trialWindowDetails(rows, day) {
+  const comparison = (base, report) => {
+    const evidence = report?.rows.length ? `<ul>${report.rows.map(row=>`<li>
+      ${safe(row.stop)} · ${safe(row.package)} · ${riskLabels[row.change]}，超出时段 ${duration(row.historical_seconds)} → ${duration(row.suggested_seconds)}
+    </li>`).join("")}</ul>` : "";
+    return `<p>比${base}：${windowSummary(report)}</p>${evidence}`;
+  };
+  return `<summary>各候选的窗口风险与覆盖</summary>${rows.map(row=>`<p><strong>${safe(trialName(row))}</strong></p>
+    ${comparison("原方案",row.windows_vs_original)}${comparison("当前新方案",row.windows_vs_current)}
+    ${conflictEvidence(row.windows_vs_current,day)}`).join("")}`;
+}
+
 function tags(task) {
   const items = [];
   if (task.block_reason) {
@@ -59,6 +101,10 @@ function tags(task) {
     return items.join("");
   }
   if (task.new_risk > 0) items.push(span(`新增风险 ${task.new_risk} 件`, "warn"));
+  const report = task.window_review;
+  if (report?.changes.worsened) items.push(span(`风险恶化 ${report.changes.worsened} 件`, "warn"));
+  if (report?.conflicts.length) items.push(span(`时段冲突 ${report.conflicts.length} 站`, "warn"));
+  if (!task.new_risk && report?.remaining && !report.changes.worsened) items.push(span(`仍有风险 ${report.remaining} 件`, "warn"));
   if (total(task) > 0) items.push(span("总耗时增加", "warn"));
   return items.join("") || span("未发现已知异常", "ok");
 }
@@ -87,11 +133,12 @@ function alerts(task) {
   const change = total(task);
   if (task.block_reason) return `<div class="notice block"><strong>${task.valid.historical ? "新方案不可选" : "待补资料 · 暂不能选择方案"}</strong><p>${added > 0 ? `旧汇总记录显示可能新增 ${fmt(added)} 件有时段风险的包裹，尚无法独立核对。<br>` : ""}${safe(task.block_reason)}</p></div>`;
   if (added > 0) return `<div class="notice"><strong>新增 ${fmt(added)} 件有时段风险的包裹</strong><p>涉及 ${fmt(task.new_risk_stops)} 个站点${change > 0 ? `；预计总耗时还增加 ${duration(change)}` : ""}。请先核对风险明细。</p></div>`;
+  if (attention(task)) return `<div class="notice"><strong>请先核对配送时段风险</strong><p>${windowSummary(task.window_review)}</p></div>`;
   if (change > 0) {
     const wait=task.deltas.waiting_seconds, drive=task.deltas.driving_seconds;
     return `<div class="notice"><strong>预计多耗时 ${duration(change)}</strong><p>${drive < 0 && wait > -drive ? `行驶节省 ${duration(drive)}，但等待增加 ${duration(wait)}。` : "结合下方用时和风险比较，再选择方案。"}</p></div>`;
   }
-  return `<div class="notice ok"><strong>${change == null ? "缺少总耗时" : change===0 ? "预计总耗时不变" : "预计节省 "+duration(change)}</strong><p>${added===0 ? "本次模拟无新增时段风险。" : "还需核对时段风险。"}</p></div>`;
+  return `<div class="notice ok"><strong>${change == null ? "缺少总耗时" : change===0 ? "预计总耗时不变" : "预计节省 "+duration(change)}</strong><p>${added===0 ? "本次模拟未发现新增时段风险；没有指定时段的包裹无法检查。" : "还需核对时段风险。"}</p></div>`;
 }
 
 function queueTable(tasks, empty) {
@@ -150,7 +197,7 @@ function queueOverview(queue,work,blocked){
     <div class="chart-key">${statuses.map(([name,n],i)=>`<span><i class="key-dot key-${i}"></i>${name} <strong>${n}</strong></span>`).join("")}</div>
     <small>可复核 + 待补资料 + 已完成 = 全部任务。</small></section>
     <section class="panel dashboard-card priority-card"><div class="section-head"><h2>下一项优先复核</h2><small>根据工作台排序</small></div>
-    ${priority?`<strong class="priority-title">${safe(taskTitle(priority))}</strong><div class="priority-values">${priority.new_risk>0?`<span class="risk-text"><b>${priority.new_risk}</b> 件新增风险</span>`:"<span>无已知新增风险</span>"}<span>${amount(total(priority))} 总耗时</span></div><a class="button primary" href="#detail/${priority.id}" aria-label="优先复核 ${safe(taskTitle(priority))}">复核此任务 →</a>`:"<p>当前没有可复核任务。</p>"}</section></div>`;
+    ${priority?`<strong class="priority-title">${safe(taskTitle(priority))}</strong><div class="priority-values">${priority.new_risk>0?`<span class="risk-text"><b>${priority.new_risk}</b> 件新增风险</span>`:"<span>查看时段风险标签</span>"}<span>${amount(total(priority))} 总耗时</span></div><a class="button primary" href="#detail/${priority.id}" aria-label="优先复核 ${safe(taskTitle(priority))}">复核此任务 →</a>`:"<p>当前没有可复核任务。</p>"}</section></div>`;
 }
 function metricCards(task){
   if(task.block_reason)return "";
@@ -182,8 +229,11 @@ function stationPosition(task){
   return `<div class="position-panel"><div class="section-head"><h3>${safe(stop)} · 访问顺序变化</h3><span class="pill ${a!==b?"warn":""}">${a===b?"顺序不变":b<a?"提前 "+(a-b)+" 站":"后移 "+(b-a)+" 站"}</span></div>${row("原方案",a,CHART.blue)}${row("新方案",b,CHART.green)}<div class="chart-caption">共 ${totalVisits} 个配送站点；仅表示访问顺序，不是地理地图。</div></div>`;
 }
 function riskTimeline(task){
-  if(task.block_reason||!task.risk?.length)return "";
-  const rows=task.risk.slice(0,6);
+  const allRows = task.window_review?.rows ?? task.risk ?? [];
+  if (task.block_reason || !allRows.length) return "";
+  const kinds = ["added", "worsened", "unchanged", "improved", "resolved"];
+  const rows = [...allRows].sort((a,b) => kinds.indexOf(a.change) - kinds.indexOf(b.change)
+    || (b.suggested_seconds ?? 0) - (a.suggested_seconds ?? 0)).slice(0,6);
   const stamps=rows.flatMap(r=>[...r.window,r.historical_service,r.service].map(Date.parse));
   if(stamps.some(v=>!Number.isFinite(v)))return "";
   const lo=Math.min(...stamps),hi=Math.max(...stamps);
@@ -191,16 +241,16 @@ function riskTimeline(task){
   const show=v=>stamp(v,task.date);
   return `<section class="panel risk-visual"><div class="section-head"><h2>配送时段风险</h2><span class="pill warn">新增 ${task.new_risk} 件</span></div>
     <p>把原方案和新方案的开始服务时刻放在同一时间轴上，判断是否落在允许时段内。</p>
-    <div class="chart-key"><span><i class="window-key"></i>允许服务时段</span><span><i class="key-dot key-2"></i>原方案</span><span><i class="key-dot key-risk"></i>新方案（超出时段）</span></div>
+    <div class="chart-key"><span><i class="window-key"></i>允许服务时段</span><span><i class="key-dot key-2"></i>原方案</span><span><i class="key-dot key-risk"></i>新方案</span></div>
     <div class="window-axis"><span>${safe(show(new Date(lo).toISOString()))}</span><span>${safe(show(new Date(hi).toISOString()))}</span></div>
     ${rows.map(r=>{
       const a=Date.parse(r.historical_service),b=Date.parse(r.service),start=Date.parse(r.window[0]),end=Date.parse(r.window[1]);
       const late=b>end,early=b<start,over=late?(b-end)/1000:early?(start-b)/1000:0;
       const chart=commonSvg(`${r.stop} ${r.package} 允许服务时段 ${show(r.window[0])}至${show(r.window[1])}，原方案${show(r.historical_service)}，新方案${show(r.service)}`,
        `<rect y="7" width="1000" height="22" rx="5" fill="#eff3f0"/><rect x="${point(start)}" y="4" width="${Math.max(1,point(end)-point(start))}" height="28" rx="4" fill="#bcdcc7"/><line x1="${point(a)}" x2="${point(a)}" y1="2" y2="34" stroke="${CHART.blue}" stroke-width="5"/><circle cx="${point(a)}" cy="12" r="10" fill="${CHART.blue}"/><line x1="${point(b)}" x2="${point(b)}" y1="2" y2="34" stroke="${CHART.red}" stroke-width="5"/><circle cx="${point(b)}" cy="24" r="10" fill="${CHART.red}"/>`,36);
-      return `<article class="window-card"><div class="section-head"><strong>${safe(r.stop)} · ${safe(r.package)}</strong><span class="risk-text">${late?"预计超时 "+duration(over):early?"预计过早 "+duration(over):"需核对"}</span></div>${chart}<div class="window-labels"><span>允许：${safe(show(r.window[0]))} – ${safe(show(r.window[1]))}</span><span>原：${safe(show(r.historical_service))}</span><span>新：${safe(show(r.service))}</span></div></article>`;
+      return `<article class="window-card"><div class="section-head"><strong>${safe(r.stop)} · ${safe(r.package)}</strong><span class="risk-text">${r.change ? riskLabels[r.change]+" · 超出时段 "+duration(r.historical_seconds)+" → "+duration(r.suggested_seconds) : late?"预计超时 "+duration(over):early?"预计过早 "+duration(over):"需核对"}</span></div>${chart}<div class="window-labels"><span>允许：${safe(show(r.window[0]))} – ${safe(show(r.window[1]))}</span><span>原：${safe(show(r.historical_service))}</span><span>新：${safe(show(r.service))}</span></div></article>`;
     }).join("")}
-    <p class="chart-caption">${task.risk.length>rows.length?`显示前 ${rows.length} 件，其余见下方具体依据。`:"显示全部已核实新增风险包裹。"} 所有图使用同一时间范围；时刻以 UTC 为准，风险为模拟估计。</p></section>`;
+    <p class="chart-caption">${allRows.length>rows.length?`显示前 ${rows.length} 件，其余见下方具体依据。`:"显示全部已核实风险对象及变化。"} 所有图使用同一时间范围；时刻以 UTC 为准，风险为模拟估计。</p></section>`;
 }
 function trialChart(comparison){
   const rows=comparison.rows,max=Math.max(1,...rows.map(r=>Math.abs(r.finish_change)));
@@ -212,12 +262,12 @@ function renderQueue() {
   const task = id => snapshot.cases.find(item => item.id === id);
   const blocked = queue.blocked.map(task);
   const work = queue.action.map(task);
-  const options = [["all", "全部待复核"], ["risk", "已核实新增风险"], ["time", "总耗时增加"], ["blocked", "待补资料"]];
-  const selected = work.filter(task => filter === "all" || (filter === "risk" && task.new_risk > 0) || (filter === "time" && total(task) > 0));
+  const options = [["all", "全部待复核"], ["risk", "需复核时段风险"], ["time", "总耗时增加"], ["blocked", "待补资料"]];
+  const selected = work.filter(task => filter === "all" || (filter === "risk" && attention(task)) || (filter === "time" && total(task) > 0));
   main.innerHTML = `<div class="page-head"><div><h1>复核工作台</h1><p>${snapshot.cases.length} 个情景，${new Set(snapshot.cases.map(t => t.route_id)).size} 条路线${snapshot.mode==="local"?"（含本地导入）":""}。先核对异常，再选择配送方案。</p></div><div class="chips"><button type="button" data-import-jump>${snapshot.mode==="local"?"导入路线":"数据导入说明"}</button><a href="#history">历史决策 →</a></div></div>
-    <div class="stats" aria-label="任务概况">${[["待复核（项）", queue.pending], ["已核实新增风险任务（项）", queue.risk], ["待补资料（项）", blocked.length], ["已完成（项）", queue.completed]].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join("")}</div>
+    <div class="stats" aria-label="任务概况">${[["待复核（项）", queue.pending], ["需复核时段风险任务（项）", queue.risk], ["待补资料（项）", blocked.length], ["已完成（项）", queue.completed]].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join("")}</div>
     <p class="stat-footnote">待复核包含待补资料；风险数量仅统计证据已核对的任务。</p>${queueOverview(queue,work,blocked)}<div class="toolbar"><div class="chips" aria-label="按异常筛选">${options.map(([key, name]) => `<button type="button" data-filter="${key}" aria-pressed="${filter === key}">${name}</button>`).join("")}</div><small>耗时变化 = 新方案 − 原方案</small></div>
-    <div class="queue-layout">${filter !== "blocked" ? `<section class="panel"><div class="section-head"><h2>可复核任务</h2><small>先处理已核实的新增风险</small></div>${queueTable(selected, "暂无匹配任务。")}</section>` : ""}
+    <div class="queue-layout">${filter !== "blocked" ? `<section class="panel"><div class="section-head"><h2>可复核任务</h2><small>先处理有配送时段异常的任务</small></div>${queueTable(selected, "暂无匹配任务。")}</section>` : ""}
     ${filter === "all" || filter === "blocked" ? `<section class="panel blocked-section"><div class="section-head"><h2>待补资料任务</h2><small>资料不全，暂不能确认新方案</small></div>${queueTable(blocked, "当前没有待补资料任务。")}</section>` : ""}</div>${importPanel()}`;
   bindImport();
   main.querySelector("[data-import-jump]")?.addEventListener("click",()=>main.querySelector("#import-panel").scrollIntoView({block:"start"}));
@@ -232,7 +282,7 @@ function evidence(task) {
   const waits = task.waiting === null ? "缺少逐站等待记录。" : task.waiting.length ? task.waiting.map(row => `<article class="evidence-card"><strong>${safe(row.stop)}</strong> · 等待 ${duration(row.historical)} → ${duration(row.suggested)}
     <p class="muted">预计到达 ${stamp(row.arrival, task.date)} · 服务开始 ${stamp(row.service, task.date)}</p></article>`).join("") : "未发现站点等待变化。";
   const risks = task.risk === null ? "缺少包裹、站点和配送时段明细。" : task.risk.length ? task.risk.map(row => `<article class="evidence-card"><strong>${safe(row.stop)} · ${safe(row.package)}</strong> · ${row.reason === "after_window" ? "预计晚于允许时段" : "预计早于允许时段"}
-    <p>允许时段 ${stamp(row.window[0], task.date)} — ${stamp(row.window[1], task.date)}</p><p class="muted">原方案开始服务 ${stamp(row.historical_service, task.date)} · 新方案开始服务 ${stamp(row.service, task.date)}</p></article>`).join("") : "本次模拟无新增时段风险。";
+    <p>允许时段 ${stamp(row.window[0], task.date)} — ${stamp(row.window[1], task.date)}</p><p class="muted">原方案开始服务 ${stamp(row.historical_service, task.date)} · 新方案开始服务 ${stamp(row.service, task.date)}</p></article>`).join("") : "本次模拟未发现新增时段风险；没有指定时段的包裹无法检查。";
   return `<section class="panel stack"><h2>具体依据</h2><details id="evidence-time" ${task.id === "B" ? "open" : ""}><summary>主要等待站点</summary><div class="evidence-list">${waits}</div></details>
     <details id="evidence-risk" ${task.new_risk > 0 ? "open" : ""}><summary>${task.block_reason?"旧汇总风险（待核）":"新增时段风险"}${task.new_risk == null ? "" : ` · ${task.new_risk} 件`}</summary><div class="evidence-list">${risks}</div></details>
     <small>时段风险：预计开始服务的时间不在允许配送时段内。所有时刻均使用 UTC（世界时）。</small></section>`;
@@ -268,14 +318,14 @@ function showTrialResult(task,question,result,output) {
   if(result.revision!==task.revision) {output.textContent="任务版本已改变，请重新打开。";return;}
   output.textContent="";
   const answer=document.createElement("div");answer.className="answer trial-answer";
-  if(result.comparison?.rows.some(r=>r.spec&&(r.new_risk_original||r.new_risk_current)))answer.classList.add("risk-answer");
+  if(result.comparison?.rows.some(r=>r.spec && r.risk_gate === false))answer.classList.add("risk-answer");
   if(result.comparison){
     const rows=result.comparison.rows;
     const variants=rows.filter(row=>row.spec);
     const global=rows.find(row=>row.label===result.comparison.earliest_safe);
     const requested=rows.find(row=>row.label===result.comparison.earliest_safe_requested);
     const heading=document.createElement("h3");
-    heading.textContent=variants.length===1 && (variants[0].new_risk_original>0||variants[0].new_risk_current>0)?"本次调整新增配送风险":variants.length===1 && variants[0].finish_change===0?"等待变化，不等于更早返站":"试算完成，先核对时间与风险";
+    heading.textContent=variants.length===1 && (variants[0].new_risk_original>0||variants[0].new_risk_current>0)?"本次调整新增配送风险":variants.some(r=>r.risk_gate===false)?"本次调整需复核配送风险":variants.length===1 && variants[0].finish_change===0?"等待变化，不等于更早返站":"试算完成，先核对时间与风险";
     answer.append(heading);
     const paragraph=document.createElement("p");
     const focus=result.focus|| (variants.some(r=>r.new_risk_original||r.new_risk_current)?"risk":"waiting");
@@ -283,11 +333,11 @@ function showTrialResult(task,question,result,output) {
       const facts={waiting:"等待"+(row.waiting_change===0?"不变":(row.waiting_change<0?"减少":"增加")+duration(row.waiting_change)),finish:"预计返站"+trialDelta(row.finish_change),
         risk:row.new_risk_original===row.new_risk_current?`相对原方案和当前新方案均新增风险 ${row.new_risk_original} 件`:`相对原方案新增风险 ${row.new_risk_original} 件，相对当前新方案新增 ${row.new_risk_current} 件`};
       const order=({waiting:["waiting","finish","risk"],finish:["finish","waiting","risk"],risk:["risk","finish","waiting"],compare:["finish","waiting","risk"]})[focus]||["finish","waiting","risk"];
-      return trialName(row)+"："+order.map(k=>facts[k]).join("；")+"。";
+      return trialName(row)+"："+order.map(k=>facts[k]).join("；")+"。"+(row.windows_vs_current ? " 对比当前新方案："+windowSummary(row.windows_vs_current) : "");
     }).join("\n");
     answer.append(paragraph);
     const recommendation=document.createElement("p");
-    recommendation.textContent=(requested?"只比较本轮调整，符合不新增风险且最早返站条件的是："+trialName(requested)+"。":"本轮没有满足不新增风险条件的调整。")+
+    recommendation.textContent=(requested?"只比较本轮调整，按风险和返站条件优先复核："+trialName(requested)+"。":"本轮没有通过风险条件的调整。条件为两侧均无新增或恶化，且无同站冲突。")+
       (global?"若也比较原方案和已有方案，优先复核："+trialName(global)+"。":"没有满足条件的可比方案，先暂停选择。");
     answer.append(recommendation);
     if(global?.label.startsWith("已有方案 ")){
@@ -302,10 +352,13 @@ function showTrialResult(task,question,result,output) {
   if(result.comparison){
     const comparison=result.comparison;
     const box=document.createElement("div");box.className="table-wrap trial-wrap";
-    box.innerHTML=`<table class="trial-table" aria-label="试算结果对比"><thead><tr><th>方案</th><th>等待时间</th><th>总耗时</th><th>预计返站（UTC）</th><th>较当前新方案</th><th>新增风险（件）</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr class="${row.label===comparison.earliest_safe?"trial-best":""}"><td data-label="方案"><strong>${safe(trialName(row))}</strong>${row.label===comparison.earliest_safe?'<small class="best-label">符合条件且最早返站</small>':""}</td><td data-label="等待时间">${duration(row.waiting_seconds)}</td><td data-label="总耗时">${duration(row.total_operation_seconds)}</td><td data-label="预计返站">${stamp(row.finish_utc,task.date)}</td><td data-label="较当前新方案">${trialDelta(row.finish_change)}</td><td data-label="新增风险（件）"><span class="${row.new_risk_original||row.new_risk_current?"increase":""}">相对原 ${fmt(row.new_risk_original)} · 相对当前 ${fmt(row.new_risk_current)}</span></td></tr>`).join("")}</tbody></table>`;
+    box.innerHTML=`<table class="trial-table" aria-label="试算结果对比"><thead><tr><th>方案</th><th>等待时间</th><th>总耗时</th><th>预计返站（UTC）</th><th>较当前新方案</th><th>新增风险（件）</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr class="${row.label===comparison.earliest_safe?"trial-best":""}"><td data-label="方案"><strong>${safe(trialName(row))}</strong>${row.label===comparison.earliest_safe?'<small class="best-label">通过风险条件，优先复核</small>':""}</td><td data-label="等待时间">${duration(row.waiting_seconds)}</td><td data-label="总耗时">${duration(row.total_operation_seconds)}</td><td data-label="预计返站">${stamp(row.finish_utc,task.date)}</td><td data-label="较当前新方案">${trialDelta(row.finish_change)}</td><td data-label="新增风险（件）"><span class="${row.new_risk_original||row.new_risk_current?"increase":""}">相对原 ${fmt(row.new_risk_original)} · 相对当前 ${fmt(row.new_risk_current)}</span></td></tr>`).join("")}</tbody></table>`;
     const chart=document.createElement("div");chart.className="trial-chart-host";chart.innerHTML=trialChart(comparison);output.append(chart);
     const details=document.createElement("details");details.className="trial-numbers";details.open=!window.matchMedia||!window.matchMedia("(max-width: 900px)").matches;
     const tableSummary=document.createElement("summary");tableSummary.textContent="完整数值对比";details.append(tableSummary,box);output.append(details);
+    const riskDetails = document.createElement("details");
+    riskDetails.innerHTML = trialWindowDetails(comparison.rows, task.date);
+    output.append(riskDetails);
     const selection=document.createElement("div");selection.className="trial-actions";
     const label=document.createElement("label");label.htmlFor="trial-candidate";label.textContent="待复核候选";selection.append(label);
     const selector=document.createElement("select");selector.setAttribute("aria-label","选择待复核候选");selector.id="trial-candidate";
@@ -315,7 +368,7 @@ function showTrialResult(task,question,result,output) {
     save.addEventListener("click",()=>{
       const row=comparison.rows.find(x=>x.label===selector.value);if(!row)return;
       const report=main.querySelector("#draft-report");
-      report.value=displayAnswer+"\n人工拟复核候选："+trialName(row)+"；预计返站 "+row.finish_utc+"；新增风险（相对原方案） "+row.new_risk_original+" 件。尚未确认。";
+      report.value=displayAnswer+"\n人工拟复核候选："+trialName(row)+"；预计返站 "+row.finish_utc+"；新增风险（相对原方案） "+row.new_risk_original+" 件。比原方案："+windowSummary(row.windows_vs_original)+" 比当前新方案："+windowSummary(row.windows_vs_current)+" 尚未确认。";
       report.dispatchEvent(new Event("input"));save.textContent="已写入草稿，未保存决定";
     });selection.append(save);
     const down=document.createElement("button");down.type="button";down.textContent="导出试算记录";
@@ -376,7 +429,12 @@ function explain(task, intent) {
   }
   if (intent === "risk") {
     if (task.new_risk===null) return "缺少新增风险数量，暂不能判断。";
-    if (task.new_risk===0) return "本次模拟无新增时段风险。";
+    if (task.window_review) {
+      const report = task.window_review;
+      const row = report.rows.find(entry=>entry.change==="worsened") ?? report.rows[0];
+      return windowSummary(report) + (row ? ` ${row.stop} ${row.package}，${riskLabels[row.change]}，原 ${duration(row.historical_seconds)} → 新 ${duration(row.suggested_seconds)}。完整时段证据见详情。` : "");
+    }
+    if (task.new_risk===0) return windowSummary(null);
     return `新增 ${fmt(task.new_risk)} 件有时段风险的包裹。${risk ? `例如 ${risk.stop} 站的 ${risk.package}，新方案预计 ${stamp(risk.service,task.date)} 开始服务。请核对时段明细。` : "缺少包裹明细，无法确认具体对象。"}`;
   }
   return "请选择要查询的证据。";
@@ -437,7 +495,9 @@ function bindSupplement(task) {
 function renderDetail(task, archived = false) {
   const record = complete(task);
   const blocked = Boolean(task.block_reason);
+  const windows = blocked ? null : task.window_review;
   const risk = blocked ? "" : riskTimeline(task);
+  const conflicts = blocked ? "" : conflictEvidence(windows,task.date);
   const time = blocked ? "" : timeline(task);
   const position = blocked ? "" : stationPosition(task);
   const station = position ? `<section class="panel">${position}</section>` : "";
@@ -448,9 +508,9 @@ function renderDetail(task, archived = false) {
     <p>${scenario(task)} · ${safe(task.date)} · ${fmt(task.stops)} 站 · ${fmt(task.packages)} 包裹 · ${sourceLabel}</p></div>
     <div class="action-row">${trial?'<button type="button" data-trial-jump>调整试算</button>':""}${record || archived ? `<a href="#history" class="button primary">查看本次决定 →</a>` : `<a href="#decision/${task.id}" class="button${task.block_reason ? "" : " primary"}">${task.block_reason && !task.valid.historical ? "查看选择限制" : "选择方案"} →</a>`}</div></div>
     ${first ? `<div class="stack">${first}</div>` : ""}${metricCards(task)}
-    ${blocked ? (archived ? "" : assistant(task)) : `<div class="detail-grid"><div class="stack">${alerts(task)}${risk || time}</div>${archived?"":assistant(task)}</div>`}
+    ${blocked ? (archived ? "" : assistant(task)) : `<div class="detail-grid"><div class="stack">${alerts(task)}${conflicts}${risk || time}</div>${archived?"":assistant(task)}</div>`}
     <div class="stack visual-evidence">${risk ? time : ""}${station}</div>
-    ${trial}<div class="stack evidence-stack"><section class="panel ${task.block_reason?"unverified":""}"><div class="section-head"><h2>${task.block_reason?"旧汇总数据（待核实）":"用时与风险明细"}</h2><small>差值 = 新方案 − 原方案</small></div><div class="table-wrap">
+    ${trial}<div class="stack evidence-stack">${windowEvidence(windows,task.date)}<section class="panel ${task.block_reason?"unverified":""}"><div class="section-head"><h2>${task.block_reason?"旧汇总数据（待核实）":"用时与风险明细"}</h2><small>差值 = 新方案 − 原方案</small></div><div class="table-wrap">
     <table class="comparison"><thead><tr><th scope="col">指标</th><th scope="col">原方案</th><th scope="col">新方案</th><th scope="col">差值</th></tr></thead><tbody>
     ${fields.map(([key, label]) => `<tr><td>${label}</td><td>${metric(task.historical[key], key)}</td><td>${metric(task.suggested[key], key)}</td><td>${metricChange(delta(task.historical[key], task.suggested[key]), key)}</td></tr>`).join("")}
     <tr><td>预计返回</td><td>${stamp(task.returns?.historical, task.date)}</td><td>${stamp(task.returns?.suggested, task.date)}</td><td>—</td></tr></tbody></table></div><p class="source">总耗时 = 行驶（含返程）+ 服务 + 等待。${task.block_reason?"旧汇总未经独立复算，不可据此确认。":"历史模拟估计，不代表实际迟到。"}</p></section>
@@ -534,7 +594,7 @@ function renderDecision(task) {
     if(reviewed) reportDrafts.set(task.revision,reviewed);
     error.textContent = "";
     draft = { task, side, reason, report:checked?reviewed:null, report_confirmed:!!checked };
-    document.querySelector("#confirm-detail").textContent = `${taskTitle(task)} · ${choiceLabel(side)}\n理由：${reason}\n交接报告：${draft.report ? "已人工审核，随决定保存" : "不归档草稿"}\n${side === "suggested" && task.new_risk > 0 ? `新方案有 ${task.new_risk} 件新增时段风险包裹。\n` : ""}此版本确认后不能改判。`;
+    document.querySelector("#confirm-detail").textContent = `${taskTitle(task)} · ${choiceLabel(side)}\n理由：${reason}\n交接报告：${draft.report ? "已人工审核，随决定保存" : "不归档草稿"}\n${(side === "suggested" || task.historical.risk_package_count > 0 || task.window_review?.conflicts.length) ? windowSummary(task.block_reason ? null : task.window_review)+"\n" : ""}此版本确认后不能改判。`;
     dialog.returnValue = "";
     dialog.showModal();
   });

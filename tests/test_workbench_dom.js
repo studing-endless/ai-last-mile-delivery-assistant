@@ -48,7 +48,10 @@ const click=async selector=>{const el=d.querySelector(selector);assert.ok(el,sel
  await go("detail/B");before(".time-visual",".comparison");
  await go("detail/R");before(".risk-visual",".time-visual");
  assert.equal(d.querySelectorAll(".window-card").length,4);
+ assert.match(d.querySelector(".window-card").textContent,/超出时段.*0秒.*3小时10分19.6秒/s);
+ assert.match(d.querySelector(".evidence-stack").textContent,/有效时段 40\/191/);
  await go("detail/C");before("#supplement",".comparison");assert.match(d.querySelector(".notice strong").textContent,/待补资料/);
+ assert.match(d.querySelector(".evidence-stack").textContent,/覆盖.*未核实/);
  assert.equal(d.querySelector("#export-evidence").textContent,"下载缺失资料清单");
  assert.equal(d.querySelector("#supplement-form"),null);
  await go("decision/C");assert.ok([...d.querySelectorAll('input[name="choice"]')].every(e=>e.disabled));

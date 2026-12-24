@@ -48,12 +48,15 @@ def config(root: Path):
     return provider, model, base, key
 
 
+from .window_review import risk_summary
+
+
 def query_tool(name, task, tasks, records):
     source = {"task": task["id"], "version": task["version"], "revision": task["revision"], "source": task["source"]}
     if name == "compare_task":
         data = {"deltas": task["deltas"], "unit": "seconds", "waiting": task["waiting"][:3] if task["waiting"] is not None else None,"verified":all(task["valid"].values())}
     elif name == "inspect_windows":
-        data = {"new_risk": task["new_risk"], "risk": task["risk"], "unit": "packages","verified":all(task["valid"].values())}
+        data = {"window_review": task.get("window_review"), "new_risk": task["new_risk"], "risk": task["risk"], "unit": "packages","verified":all(task["valid"].values())}
     elif name == "summarize_queue":
         data = queue(tasks, records)
         source = {"dataset_version": task["dataset_version"], "source": "固定离线复核任务集"}
@@ -100,8 +103,27 @@ def evidence_text(name, result):
             f"建议服务开始 {utc_time(row['service'])}，{'晚于窗口结束 ' + utc_time(row['window'][1]) if row['reason'] == 'after_window' else '早于窗口开始 ' + utc_time(row['window'][0])}"
             for row in evidence
         )
-        return text + (f"{points}。" if points else "")
-    return f"待复核 {data['pending']} 项，其中 {data['risk']} 项可处理且有新增风险，{len(data['blocked'])} 项受阻，已完成 {data['completed']} 项。"
+        report = data.get("window_review")
+        if report is None:
+            return text + (f"{points}。" if points else "") + risk_summary(None)
+        changes = "；".join(
+            f"{row['stop']} {row['package']}，原 {row['historical_seconds']:g} 秒 → 新 {row['suggested_seconds']:g} 秒，"
+            f"原服务 {utc_time(row['historical_service'])}，新服务 {utc_time(row['service'])}，"
+            f"允许 {utc_time(row['window'][0])} 至 {utc_time(row['window'][1])}，"
+            + ("晚于窗口结束 " + utc_time(row["window"][1]) if row["reason"] == "after_window" else
+               "早于窗口开始 " + utc_time(row["window"][0]) if row["reason"] == "before_window" else "新方案服务开始落在窗口内")
+            for row in report["rows"]
+        )
+        conflicts = "；".join(
+            item["stop"] + "，" + "，".join(
+                f"{entry['package']} {utc_time(entry['window'][0])} 至 {utc_time(entry['window'][1])}"
+                for entry in item["windows"])
+            for item in report["conflicts"]
+        )
+        return (text + risk_summary(report) + (" 风险对象：" + changes + "。" if changes else "") +
+                (" 同站冲突：" + conflicts + "。每站一次访问、共用服务开始时刻的模拟假设下，没有共同可用时刻。" if conflicts else "") +
+                "没有指定时段的包裹无法检验是否准时。")
+    return f"待复核 {data['pending']} 项，其中 {data['risk']} 项可处理且需核对配送时段风险，{len(data['blocked'])} 项受阻，已完成 {data['completed']} 项。"
 
 
 def token_usage(response):

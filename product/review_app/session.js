@@ -1,6 +1,6 @@
 /* Offline adapter. Only the choice and visitor's reason live in session storage. */
 window.reviewSession = (url, input) => {
-  const {cases, queue, historical_ai, dataset_version, trial_examples, import_template} = publicReview;
+  const {cases, legacy_cases = [], queue, historical_ai, dataset_version, trial_examples, import_template} = publicReview;
   const key = "review:" + dataset_version;
   let decisions;
   try {
@@ -28,12 +28,13 @@ window.reviewSession = (url, input) => {
   }
   if (url !== "/api/state") throw Error("仅支持快照复核。");
   const records = [];
-  for (const task of cases) {
+  const revisions = new Map([...legacy_cases, ...cases].map(task => [task.revision, task]));
+  for (const task of revisions.values()) {
     const d = decisions.find(item => matches(task,item) && typeof item.at === "string");
     if (d) records.push({...d,task_id:task.id,version:task.version,evidence:task});
   }
-  const pending = id => !records.some(r => r.task_id === id);
+  const pending = id => !records.some(r => r.revision === cases.find(t => t.id === id)?.revision);
   const action = queue.action.filter(pending), blocked = queue.blocked.filter(pending);
-  return {cases,records,historical_ai,trial_examples,import_template,mode:"demo",queue:{action,blocked,completed:records.length,
-    pending:action.length+blocked.length,risk:cases.filter(t => action.includes(t.id) && t.new_risk>0).length}};
+  return {cases,records,historical_ai,trial_examples,import_template,dataset_version,mode:"demo",queue:{action,blocked,completed:cases.length - action.length - blocked.length,
+    pending:action.length+blocked.length,risk:cases.filter(t => action.includes(t.id) && (t.risk_attention ?? (t.new_risk > 0 || t.suggested?.risk_package_count > 0))).length}};
 };

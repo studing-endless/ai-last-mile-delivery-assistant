@@ -19,6 +19,7 @@ from openpyxl.utils import get_column_letter
 
 from .review_service import ReviewError, prepare_task, encode
 from .schedule_evaluator import evaluate_schedule
+from .window_review import complete_labels, window_review
 from .what_if import FIELDS, context_hash, risks
 
 MAX_BYTES=2_000_000
@@ -152,7 +153,7 @@ def parse_workbook(content):
             if (lo is None)!=(hi is None):fail(f"包裹表第{i}行时段需成对填写或同时留空。")
             if lo is not None:
                 lo=instant(lo,f"包裹表第{i}行时段开始");hi=instant(hi,f"包裹表第{i}行时段结束")
-                if lo>hi:fail(f"包裹表第{i}行时段开始晚于结束。")
+                if lo>=hi:fail(f"包裹表第{i}行时段无效，开始必须早于结束。")
                 if any(abs((datetime.fromisoformat(x)-datetime.fromisoformat(depart)).total_seconds())>7*86400 for x in (lo,hi)):
                     fail(f"包裹表第{i}行时段距出发超过7天，请检查日期和时区。")
             packages.append([pid,code,service,lo,hi])
@@ -220,6 +221,7 @@ def make_case(data,dataset_version):
         "proof":{}}
     for side,order,r in (("historical",sequence,old),("suggested",proposed,new)):
         case["proof"][side]={"context":context,"order":[names[s] for s in [*order,depot]],"risks":[[names[s],pkg_names[s,p]] for s,p in sorted(r)]}
+    case["window_review"] = window_review(task, original, suggested, names, complete_labels(task, pkg_names))
     prepared=prepare_task(case,dataset_version)
     if not all(prepared["valid"].values()):fail("导入后的两套方案未通过独立校验，未保存。")
     return prepared,task

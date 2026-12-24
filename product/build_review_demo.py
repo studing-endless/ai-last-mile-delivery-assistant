@@ -16,7 +16,8 @@ def build():
     state = dict(dataset_version=version, cases=tasks, queue=queue(tasks, []),
                  mode="demo")
     # Recorded offline calculations only; refuse stale snapshots.
-    examples=json.loads(read("trial_examples.json"))
+    examples=json.loads(read("trial_examples_v11.json"))
+    state["legacy_cases"] = [prepare_task(t, version) for t in source.get("legacy_cases", [])]
     state["import_template"]=read("import_template.b64").strip()
     state["trial_examples"]={task["id"]:[e for e in examples.get(task["id"],[]) if e["result"]["revision"]==task["revision"]] for task in tasks}
     data = json.dumps(state, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")

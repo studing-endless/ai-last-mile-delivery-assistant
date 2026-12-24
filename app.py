@@ -13,6 +13,7 @@ from src.trial_ai import consult_trial
 from src.what_if import raw_available,duration,change
 from src.review_service import prepare_task, queue, new_decision, ReviewError, evidence_request
 from src.review_ai import query_tool, evidence_text
+from src.window_review import CHANGE_LABELS, risk_summary
 
 st.set_page_config(page_title="AI配送方案复核助手",layout="wide")
 ROOT=Path(__file__).parent
@@ -47,7 +48,7 @@ def reserve():
 
 
 st.title("AI配送方案复核助手")
-st.caption("备用演示 · 核对配送时间和风险 · 所有选择仅用于历史模拟")
+st.caption("V1.1 备用演示 · 核对配送时间和风险 · 所有选择仅用于历史模拟")
 st.link_button("体验完整网页工作台 ↗","https://studing-endless.github.io/ai-last-mile-delivery-assistant/review/")
 key=os.getenv("DEEPSEEK_API_KEY")
 if not key:
@@ -59,7 +60,7 @@ if not key:
     st.info("当前服务端未配置实时 AI。仍可查看计算证据及保存模拟决定；自由提问和数据导入请使用本地版。")
 names=lambda codes:" → ".join(by_id[i]["title"] for i in codes) or "无"
 st.caption("优先复核："+names(q["action"])+"　｜　待补资料："+names(q["blocked"]))
-code=st.radio("选择情景",["R","B","N","C"],horizontal=True,format_func=lambda i:by_id[i]["title"])
+code=st.radio("选择情景",list(dict.fromkeys(q["action"] + q["blocked"] + list(by_id))),horizontal=True,format_func=lambda i:by_id[i]["title"])
 task=by_id[code]
 rev=task["revision"]
 with st.expander("数据来源"):
@@ -68,10 +69,22 @@ if task["block_reason"]:
     st.error(task["block_reason"]+" 请先补齐对应资料。")
     st.download_button("下载缺失资料清单",json.dumps(evidence_request(task),ensure_ascii=False,indent=2),f"evidence-{code}.json")
     st.caption("在线版仅下载清单；本地版可导入资料。")
-elif task["new_risk"] or task["deltas"]["total_operation_seconds"]>0:
-    st.warning(f"新增时段风险 {task['new_risk']} 件；总耗时{change(task['deltas']['total_operation_seconds'],'减少','增加')}。请先核对证据。")
+elif task["risk_attention"]:
+    st.warning("请先核对异常。"+risk_summary(task.get("window_review")))
+elif task["deltas"]["total_operation_seconds"] > 0:
+    st.warning("总耗时"+change(task["deltas"]["total_operation_seconds"],"减少","增加")+"，请核对用时构成与等待。")
 a,b=st.columns([1.25,1])
 with a:
+    if task["risk_attention"]:
+        st.subheader("先核对配送时段")
+        report = task.get("window_review")
+        if report:
+            st.table([{"站点与包裹": row["stop"] + " · " + row["package"],
+                       "风险变化": CHANGE_LABELS[row["change"]],
+                       "原方案超出": duration(row["historical_seconds"]),
+                       "新方案超出": duration(row["suggested_seconds"])}
+                      for row in report["rows"]])
+        st.write(evidence_text("inspect_windows", query_tool("inspect_windows", task, tasks, records)))
     st.subheader("旧汇总（待核实）" if task["block_reason"] else "用时与风险对比")
     fields=[("driving_seconds","行驶时间"),("planned_service_time_seconds_sum","服务时间"),("waiting_seconds","等待时间"),("total_operation_seconds","预计总耗时"),("risk_package_count","风险包裹（件）")]
     def pretty(k,v):
@@ -90,9 +103,10 @@ with a:
         if all(task[side].get(k) is not None for side in ("historical","suggested") for k in segments.values()):
             st.bar_chart(pd.DataFrame({"原方案": {label:task["historical"][k]/60 for label,k in segments.items()},
                                        "新方案": {label:task["suggested"][k]/60 for label,k in segments.items()}}).T,horizontal=True,stack=True,x_label="分钟")
-    with st.expander("查看风险对象和详细计算依据",expanded=bool(task["new_risk"] and not task["block_reason"])):
-        for n in ("compare_task","inspect_windows"):
+    with st.expander("查看详细计算依据"):
+        for n in (("compare_task",) if task["risk_attention"] else ("compare_task","inspect_windows")):
             st.write(evidence_text(n,query_tool(n,task,tasks,records)))
+    st.caption(risk_summary(task.get("window_review") if not task["block_reason"] else None))
     options=[s for s in ("historical","suggested") if task["valid"][s]]
     if options and not any(r["revision"]==rev for r in records):
         with st.form("decide"+code):
@@ -155,7 +169,7 @@ with b:
             st.text(result["answer"])
             if result.get("comparison"):
                 comp=result["comparison"]
-                st.table([{"方案":r["label"],"等待":duration(r["waiting_seconds"]),"返站变化":change(r["finish_change"]),"新增风险（原方案）":r["new_risk_original"],"新增风险（当前）":r["new_risk_current"]} for r in comp["rows"]])
+                st.table([{"方案":r["label"],"等待":duration(r["waiting_seconds"]),"返站变化":change(r["finish_change"]),"新增风险（原方案）":r["new_risk_original"],"新增风险（当前）":r["new_risk_current"],"风险变化（当前）":risk_summary(r.get("windows_vs_current"))} for r in comp["rows"]])
                 selected=st.selectbox("选择待复核候选（不确认）",[r["label"] for r in comp["rows"]],key="candidate"+rev)
                 st.download_button("导出试算记录",json.dumps({"comparison":comp,"answer":result["answer"],"selected":selected,"status":"待人工复核"},ensure_ascii=False,indent=2),"trial-"+code+".json")
 st.subheader("历史决策")

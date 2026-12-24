@@ -5,6 +5,7 @@
 | 要查什么 | 入口与处理 |
 |---|---|
 | 时间如何得到 | [路线规划](../src/route_optimizer.py)只优化行驶。再用[时程模拟](../src/schedule_evaluator.py)按顺序计算到达、等待、服务和返回。正式页面读取结果，不实时求解 |
+| 窗口证据 | [统一窗口比较](../src/window_review.py)读取各站服务开始时刻、包裹窗口和冲突标记。预置案例及示例用 `python -m product.rebuild_window_review` 从匹配原始路线复算，Excel 和试算共用比较函数 |
 | 资格和版本 | [复核规则](../src/review_service.py)分别检查两套方案，计算差异，以 revision 标识证据版本。输入变化后重新复核 |
 | 公开演示 | [页面](review_app/workbench.js)负责展示和确认。[会话适配](review_app/session.js)用浏览器临时存储保存选择和理由。不可作为可信审计日志 |
 | 本地持久版 | [本机入口](../review_app.py)只接受本机访问。读取 /api/state，向 /api/decisions 提交任务、版本、方案、理由。版本冲突返回 409，选项或理由错误返回 422。决定及当时证据写入 SQLite 单文件数据库 |

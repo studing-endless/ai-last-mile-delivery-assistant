@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from math import isfinite
 
+from .window_review import requires_risk_review, validate_report
+
 
 SIDES = ("historical", "suggested")
 TIMES = ("driving_seconds", "planned_service_time_seconds_sum", "waiting_seconds", "total_operation_seconds")
@@ -85,6 +87,11 @@ def comparison_issue(task):
         if not all(schedule_verified(task, side) for side in SIDES):
             return "两侧时间或风险证据无法核对。"
         added, stations, _ = risk_changes(*(proof[side]["risks"] for side in SIDES))
+        report = task.get("window_review")
+        if report is not None:
+            validate_report(report, task, timestamp)
+        elif set(map(tuple, proof["historical"]["risks"])) & set(map(tuple, proof["suggested"]["risks"])):
+            return "同一包裹仍有风险，缺少两侧超出时段的证据，请用匹配的数据重新模拟。"
         rows = task["risk"]
         if (len(added) != task["new_risk"] or len(stations) != task["new_risk_stops"] or
                 len(rows) != len(added) or {(row["stop"], row["package"]) for row in rows} != added):
@@ -124,6 +131,7 @@ def prepare_task(raw, dataset_version):
                                       if task["valid"]["suggested"] else None)
     task["block_reason"] = issues["suggested"] if task.get("proof") else task.get("block_reason") or issues["suggested"]
     task["deltas"] = {field: difference(task["historical"].get(field), task["suggested"].get(field)) for field in TIMES}
+    task["risk_attention"] = requires_risk_review(task) if task["valid"]["suggested"] else False
     return task
 
 
@@ -132,9 +140,15 @@ def queue(tasks, records):
     pending = [task for task in tasks if task["revision"] not in completed]
     action = [task for task in pending if task["valid"]["suggested"]]
     blocked = [task for task in pending if not task["valid"]["suggested"]]
-    action.sort(key=lambda task: (-task["new_risk"], -max(0, task["deltas"][TIMES[-1]]), task["id"]))
+    def priority(task):
+        report = task.get("window_review") or {}
+        return (-task["new_risk"], -report.get("changes", {}).get("worsened", 0),
+                -report.get("worsening_seconds", 0), -len(report.get("conflicts", ())),
+                -(task["suggested"].get("risk_package_count") or 0),
+                -max(0, task["deltas"][TIMES[-1]]), task["id"])
+    action.sort(key=priority)
     return {"action": [task["id"] for task in action], "blocked": [task["id"] for task in blocked],
-            "pending": len(pending), "risk": sum(task["new_risk"] > 0 for task in action),
+            "pending": len(pending), "risk": sum(requires_risk_review(task) for task in action),
             "completed": len(tasks) - len(pending)}
 
 
@@ -158,7 +172,7 @@ def supplement_task(task, revision, evidence, source):
     if not isinstance(source, str) or not source.strip() or len(source.strip()) > 500:
         raise ReviewError(422, "请说明证据来源，最多 500 字。")
     # Only these six raw fields can change; both original summaries remain immutable.
-    derived = {"dataset_version", "revision", "valid", "issues", "deltas", "new_risk_station_count"}
+    derived = {"dataset_version", "revision", "valid", "issues", "deltas", "new_risk_station_count", "risk_attention"}
     raw = {k: v for k, v in task.items() if k not in derived}
     raw.update(evidence)
     raw.update(version=task["version"] + " · 补证", source=task["source"] + " | 人工提供：" + source.strip(),

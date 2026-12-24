@@ -19,9 +19,16 @@ def decision_guidance(task):
         return "新方案缺少依据，请先补齐资料。不得仅凭填写理由确认。"
     if task["new_risk"] > 0:
         return "优先核对新增风险包裹与允许配送时段；若目标是不增加已知时段风险，可保留原方案，再验证其他安排。"
+    report = task.get("window_review")
+    if report is None:
+        if task["deltas"]["total_operation_seconds"] > 0:
+            return "若只比较预计总耗时，可优先保留原方案。既有风险程度及同站冲突仍缺少证据，请核对后决定。"
+        return "当前证据未覆盖同站窗口冲突及已有风险程度；补充匹配数据后再评估，最终由人确认。"
+    if report["changes"]["worsened"] or report["conflicts"] or report["remaining"]:
+        return "先核对原有风险的变化及同站冲突。请结合允许时段和服务开始时间权衡，必要时试算其他安排，再由人确认。"
     if task["deltas"]["total_operation_seconds"] > 0:
         return "若目标是缩短预计总耗时且没有其他已验证收益，可优先保留原方案，其他取舍需要补充依据。"
-    return "若目标是缩短预计总耗时且现有约束均满足，可考虑新方案，由人确认。"
+    return "若目标是缩短预计总耗时且已核验窗口没有发现风险，可考虑新方案，由人确认。"
 
 
 def response_focus(question):
@@ -128,7 +135,17 @@ def consult(key, question, task, tasks, records, previous=None, client=None):
             reasons=[]
             for code in q["action"]:
                 row=next(t for t in tasks if t["id"]==code)
-                why="新增模拟风险可核对" if row["new_risk"] else ("预计总作业增加" if row["deltas"]["total_operation_seconds"]>0 else "未触发上述异常")
+                report = row.get("window_review") or {}
+                if row["new_risk"]:
+                    why = "新增模拟风险"
+                elif report.get("changes", {}).get("worsened"):
+                    why = "已有风险恶化"
+                elif report.get("conflicts"):
+                    why = "同站窗口冲突"
+                elif row.get("risk_attention"):
+                    why = "仍有配送时段风险"
+                else:
+                    why = "预计总作业增加" if row["deltas"]["total_operation_seconds"]>0 else "未触发上述异常"
                 reasons.append(code+" · "+why)
             claims.insert(0, {"id":"queue","anchor":"queue","label":"复核顺序（规则）",
                              "text":"按工作台规则排序，受阻项另行补证。"+"；".join(reasons)+"。"+evidence_text("summarize_queue",facts["summarize_queue"])+"；顺序 "+" → ".join(q["action"])+"。"})

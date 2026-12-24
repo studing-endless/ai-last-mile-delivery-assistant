@@ -35,7 +35,7 @@ def main(out):
             if width==1366:page.screenshot(path=str(out/"home-top-1366.png"))
             page.get_by_role("link",name="体验复核工作台 →").click()
             expect(page.get_by_role("heading",name="复核工作台")).to_be_visible()
-            expect(page.get_by_text("已核实新增风险任务（项）",exact=True)).to_be_visible()
+            expect(page.get_by_text("需复核时段风险任务（项）",exact=True)).to_be_visible()
             expect(page.get_by_text("旧汇总：风险 +2 件（待核）",exact=True)).to_be_visible()
             expect(page.get_by_role("heading",name="复核状态分布")).to_be_visible()
             expect(page.get_by_role("heading",name="下一项优先复核")).to_be_visible();check("02-queue")

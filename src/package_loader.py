@@ -59,9 +59,18 @@ def _route_members(source: TextIO) -> Iterator[str]:
     raise ValueError("Incomplete top-level JSON object")
 
 
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate key in package data: {key!r}")
+        result[key] = value
+    return result
+
+
 def iter_route_objects(path: Path, route_ids: Iterable[str] | None = None) -> Iterator[tuple[str, object]]:
     """Stream top-level Amazon JSON objects, including files that contain NaN."""
-    decoder = json.JSONDecoder()
+    decoder = json.JSONDecoder(object_pairs_hook=_unique_object)
     pending = None if route_ids is None else set(route_ids)
     if pending == set():
         return

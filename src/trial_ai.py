@@ -5,6 +5,7 @@ from time import perf_counter
 from openai import OpenAI
 from .what_if import Trial, duration, change
 from .review_ai import token_usage
+from .window_review import risk_summary
 
 MODEL="deepseek-flash"
 SCHEMA={"type":"function","function":{"name":"route_request",
@@ -20,7 +21,7 @@ SCHEMA={"type":"function","function":{"name":"route_request",
  "stop_label":{"type":["string","null"],"description":"页面显示的站点名称；不改站序时填null"},
  "move_later":{"type":"integer","minimum":0,"maximum":10}}}}
  }}}}
-GUIDE="""你是历史配送方案复核助手。先调用 route_request 识别用户需求。模拟候选以当前新方案为起点，可晚出发0至120分钟，可将明确站点往后移动0至10站。未指定调整值填0；不移站则stop_label=null。不要自行增加调整；不明确就clarify。只允许当前任务，其他任务用unavailable；审批、保存、真实派车用approval，候选为空。版本由程序管理。工具计算出可靠证据后，输出JSON：focus 为 waiting/finish/risk/compare；preferred 为工具 rows 中一个完整 label 或 null；不要输出数字或自由文字。若询问比较，优先不增加风险且更早返站；仅询问单项时可保持 preferred=null。用户最终复核。"""
+GUIDE="""你是历史配送方案复核助手。先调用 route_request 识别用户需求。模拟候选以当前新方案为起点，可晚出发0至120分钟，可将明确站点往后移动0至10站。未指定调整值填0；不移站则stop_label=null。不要自行增加调整；不明确就clarify。只允许当前任务，其他任务用unavailable；审批、保存、真实派车用approval，候选为空。版本由程序管理。工具计算出可靠证据后，输出JSON：focus 为 waiting/finish/risk/compare；preferred 为工具 rows 中一个完整 label 或 null；不要输出数字或自由文字。若询问比较，先核对新增或恶化风险及同站时段冲突，再比较剩余风险和返站；仅询问单项时可保持 preferred=null。用户最终复核。"""
 
 def route(trial, question, args):
     if not isinstance(args,dict) or set(args)!={"intent","case_id","candidates"}:
@@ -54,15 +55,21 @@ def render(comparison,focus,preferred):
           "risk":f"相对原方案新增风险 {r['new_risk_original']} 件、相对当前新方案新增 {r['new_risk_current']} 件"}
         order={"waiting":["waiting","finish","risk"],"finish":["finish","waiting","risk"],"risk":["risk","finish","waiting"],"compare":["finish","waiting","risk"]}[focus]
         parts.append(r["label"]+"："+ "；".join(stats[k] for k in order)+"。")
+        if r.get("windows_vs_current") is not None:
+            for label, key in (("相对原方案", "windows_vs_original"), ("相对当前新方案", "windows_vs_current")):
+                report = r[key]
+                worsened = [f"{entry['stop']} {entry['package']} {duration(entry['historical_seconds'])} → {duration(entry['suggested_seconds'])}"
+                            for entry in report["rows"] if entry["change"] == "worsened"]
+                parts.append(label+"："+risk_summary(report)+(" "+ "；".join(worsened)+"。" if worsened else ""))
     if requested:
-        parts.append("若只比较你提出的试算安排，且要求不新增风险、尽早返站，可优先复核 "+requested["label"]+"。")
-    else:parts.append("本轮试算没有满足不新增风险条件的候选。")
+        parts.append("若只比较你提出的试算安排，且要求两侧均无新增或恶化、无同站冲突，按剩余风险及返站时间比较，可优先复核 "+requested["label"]+"。")
+    else:parts.append("本轮试算没有满足风险复核条件的候选（两侧均无新增或恶化、无同站冲突）。")
     if safe:
-        parts.append("若同时允许保留原方案或采用已有方案，符合上述条件且预计最早返站的是 "+safe["label"]+"。")
-    else:parts.append("所有可比方案均不满足不新增风险条件，建议暂停选择。")
+        parts.append("若同时允许保留原方案或采用已有方案，按相同风险及返站规则优先复核 "+safe["label"]+"。")
+    else:parts.append("所有可比方案均不满足风险复核条件，建议暂停选择。")
     chosen=next((r for r in rows if r["label"]==preferred),None)
     reference=requested if chosen and chosen["spec"] is not None else safe
-    consistent=bool(preferred is None or (reference and chosen and chosen["finish_utc"]==reference["finish_utc"] and chosen["new_risk_original"]==chosen["new_risk_current"]==0))
+    consistent=bool(preferred is None or (reference and chosen and chosen["label"] == reference["label"]))
     if preferred and not consistent:
         parts.append("模型建议与当前证据的安全优先条件不一致，未采纳。")
     parts.append("以上为历史模拟，未改变或确认任何方案。")

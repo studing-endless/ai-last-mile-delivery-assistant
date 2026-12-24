@@ -1,0 +1,570 @@
+{
+  "B": [
+    {
+      "label": "晚出发20分钟",
+      "source": "匹配原始路线的离线复算 · V1.1",
+      "result": {
+        "revision": "1ba7e28707ac9a4794a84cd8485dd98f369ac0a073a7cbf2133296c106a5a782",
+        "decision": "simulated",
+        "focus": "waiting",
+        "comparison": {
+          "revision": "1ba7e28707ac9a4794a84cd8485dd98f369ac0a073a7cbf2133296c106a5a782",
+          "case_id": "B",
+          "rows": [
+            {
+              "label": "原方案",
+              "spec": null,
+              "driving_seconds": 9618.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 22559.7,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T22:18:09.700000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": -224.7,
+              "new_risk_original": 0,
+              "new_risk_current": 0,
+              "windows_vs_original": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "windows_vs_current": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "risk_gate": true
+            },
+            {
+              "label": "当前新方案",
+              "spec": null,
+              "driving_seconds": 8495.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 1347.7,
+              "total_operation_seconds": 22784.4,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T22:21:54.400000+00:00",
+              "waiting_change": 0.0,
+              "finish_change": 0.0,
+              "new_risk_original": 0,
+              "new_risk_current": 0,
+              "windows_vs_original": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "windows_vs_current": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "risk_gate": true
+            },
+            {
+              "label": "试算1",
+              "spec": {
+                "delay_minutes": 20,
+                "stop_label": null,
+                "move_later": 0
+              },
+              "driving_seconds": 8495.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 147.7,
+              "total_operation_seconds": 21584.4,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:22:10+00:00",
+              "finish_utc": "2018-07-27T22:21:54.400000+00:00",
+              "waiting_change": -1200.0,
+              "finish_change": 0.0,
+              "new_risk_original": 0,
+              "new_risk_current": 0,
+              "windows_vs_original": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "windows_vs_current": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "risk_gate": true
+            },
+            {
+              "label": "已有方案 N",
+              "spec": null,
+              "driving_seconds": 8423.0,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 21363.9,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T21:58:13.900000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": -1420.5,
+              "new_risk_original": 0,
+              "new_risk_current": 0,
+              "windows_vs_original": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "windows_vs_current": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "risk_gate": true
+            }
+          ],
+          "earliest_safe": "已有方案 N",
+          "earliest_safe_requested": "试算1",
+          "limitations": "同一历史路线的离线模拟，不包含实时交通、班次或实际派车；试算不改变当前方案。"
+        },
+        "answer": "试算1：等待减少20分；预计返站不变；相对原方案新增风险 0 件、相对当前新方案新增 0 件。\n相对原方案：有效窗口 55/276 件（19.9%），未指定 221 件，无效 0 件。新增 0 件，已有风险恶化 0 件，已有风险改善 0 件，已消除 0 件，持续且程度不变 0 件；两侧均有风险 0 件，新方案有风险 0 件，同站窗口冲突 0 站。\n相对当前新方案：有效窗口 55/276 件（19.9%），未指定 221 件，无效 0 件。新增 0 件，已有风险恶化 0 件，已有风险改善 0 件，已消除 0 件，持续且程度不变 0 件；两侧均有风险 0 件，新方案有风险 0 件，同站窗口冲突 0 站。\n若只比较你提出的试算安排，且要求两侧均无新增或恶化、无同站冲突，按剩余风险及返站时间比较，可优先复核 试算1。\n若同时允许保留原方案或采用已有方案，按相同风险及返站规则优先复核 已有方案 N。\n以上为历史模拟，未改变或确认任何方案。",
+        "requests": 0
+      }
+    },
+    {
+      "label": "晚出发2小时",
+      "source": "匹配原始路线的离线复算 · V1.1",
+      "result": {
+        "revision": "1ba7e28707ac9a4794a84cd8485dd98f369ac0a073a7cbf2133296c106a5a782",
+        "decision": "simulated",
+        "focus": "waiting",
+        "comparison": {
+          "revision": "1ba7e28707ac9a4794a84cd8485dd98f369ac0a073a7cbf2133296c106a5a782",
+          "case_id": "B",
+          "rows": [
+            {
+              "label": "原方案",
+              "spec": null,
+              "driving_seconds": 9618.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 22559.7,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T22:18:09.700000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": -224.7,
+              "new_risk_original": 0,
+              "new_risk_current": 0,
+              "windows_vs_original": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "windows_vs_current": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "risk_gate": true
+            },
+            {
+              "label": "当前新方案",
+              "spec": null,
+              "driving_seconds": 8495.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 1347.7,
+              "total_operation_seconds": 22784.4,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T22:21:54.400000+00:00",
+              "waiting_change": 0.0,
+              "finish_change": 0.0,
+              "new_risk_original": 0,
+              "new_risk_current": 0,
+              "windows_vs_original": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "windows_vs_current": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "risk_gate": true
+            },
+            {
+              "label": "试算1",
+              "spec": {
+                "delay_minutes": 120,
+                "stop_label": null,
+                "move_later": 0
+              },
+              "driving_seconds": 8495.8,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 21436.7,
+              "risk_package_count": 2,
+              "risk_stop_count": 2,
+              "departure_utc": "2018-07-27T18:02:10+00:00",
+              "finish_utc": "2018-07-27T23:59:26.700000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": 5852.3,
+              "new_risk_original": 2,
+              "new_risk_current": 2,
+              "windows_vs_original": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 2,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [
+                  {
+                    "stop": "站点 44",
+                    "package": "配送记录 208",
+                    "window": [
+                      "2018-07-27T16:00:00+00:00",
+                      "2018-07-27T23:00:00+00:00"
+                    ],
+                    "historical_service": "2018-07-27T18:30:05.600000+00:00",
+                    "service": "2018-07-27T23:00:13.200000+00:00",
+                    "historical_reason": null,
+                    "reason": "after_window",
+                    "historical_seconds": 0.0,
+                    "suggested_seconds": 13.2,
+                    "change": "added"
+                  },
+                  {
+                    "stop": "站点 38",
+                    "package": "配送记录 231",
+                    "window": [
+                      "2018-07-27T16:00:00+00:00",
+                      "2018-07-27T23:00:00+00:00"
+                    ],
+                    "historical_service": "2018-07-27T18:12:53.900000+00:00",
+                    "service": "2018-07-27T23:04:56.700000+00:00",
+                    "historical_reason": null,
+                    "reason": "after_window",
+                    "historical_seconds": 0.0,
+                    "suggested_seconds": 296.7,
+                    "change": "added"
+                  }
+                ],
+                "conflicts": [],
+                "remaining": 2,
+                "worsening_seconds": 0
+              },
+              "windows_vs_current": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 2,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [
+                  {
+                    "stop": "站点 44",
+                    "package": "配送记录 208",
+                    "window": [
+                      "2018-07-27T16:00:00+00:00",
+                      "2018-07-27T23:00:00+00:00"
+                    ],
+                    "historical_service": "2018-07-27T21:22:40.900000+00:00",
+                    "service": "2018-07-27T23:00:13.200000+00:00",
+                    "historical_reason": null,
+                    "reason": "after_window",
+                    "historical_seconds": 0.0,
+                    "suggested_seconds": 13.2,
+                    "change": "added"
+                  },
+                  {
+                    "stop": "站点 38",
+                    "package": "配送记录 231",
+                    "window": [
+                      "2018-07-27T16:00:00+00:00",
+                      "2018-07-27T23:00:00+00:00"
+                    ],
+                    "historical_service": "2018-07-27T21:27:24.400000+00:00",
+                    "service": "2018-07-27T23:04:56.700000+00:00",
+                    "historical_reason": null,
+                    "reason": "after_window",
+                    "historical_seconds": 0.0,
+                    "suggested_seconds": 296.7,
+                    "change": "added"
+                  }
+                ],
+                "conflicts": [],
+                "remaining": 2,
+                "worsening_seconds": 0
+              },
+              "risk_gate": false
+            },
+            {
+              "label": "已有方案 N",
+              "spec": null,
+              "driving_seconds": 8423.0,
+              "planned_service_time_seconds_sum": 12940.9,
+              "waiting_seconds": 0.0,
+              "total_operation_seconds": 21363.9,
+              "risk_package_count": 0,
+              "risk_stop_count": 0,
+              "departure_utc": "2018-07-27T16:02:10+00:00",
+              "finish_utc": "2018-07-27T21:58:13.900000+00:00",
+              "waiting_change": -1347.7,
+              "finish_change": -1420.5,
+              "new_risk_original": 0,
+              "new_risk_current": 0,
+              "windows_vs_original": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "windows_vs_current": {
+                "coverage": {
+                  "total": 276,
+                  "valid": 55,
+                  "unspecified": 221,
+                  "invalid": 0,
+                  "ratio": 0.19927536231884058
+                },
+                "changes": {
+                  "added": 0,
+                  "worsened": 0,
+                  "improved": 0,
+                  "resolved": 0,
+                  "unchanged": 0
+                },
+                "rows": [],
+                "conflicts": [],
+                "remaining": 0,
+                "worsening_seconds": 0
+              },
+              "risk_gate": true
+            }
+          ],
+          "earliest_safe": "已有方案 N",
+          "earliest_safe_requested": null,
+          "limitations": "同一历史路线的离线模拟，不包含实时交通、班次或实际派车；试算不改变当前方案。"
+        },
+        "answer": "试算1：等待减少22分27.7秒；预计返站推迟1小时37分32.3秒；相对原方案新增风险 2 件、相对当前新方案新增 2 件。\n相对原方案：有效窗口 55/276 件（19.9%），未指定 221 件，无效 0 件。新增 2 件，已有风险恶化 0 件，已有风险改善 0 件，已消除 0 件，持续且程度不变 0 件；两侧均有风险 0 件，新方案有风险 2 件，同站窗口冲突 0 站。\n相对当前新方案：有效窗口 55/276 件（19.9%），未指定 221 件，无效 0 件。新增 2 件，已有风险恶化 0 件，已有风险改善 0 件，已消除 0 件，持续且程度不变 0 件；两侧均有风险 0 件，新方案有风险 2 件，同站窗口冲突 0 站。\n本轮试算没有满足风险复核条件的候选（两侧均无新增或恶化、无同站冲突）。\n若同时允许保留原方案或采用已有方案，按相同风险及返站规则优先复核 已有方案 N。\n以上为历史模拟，未改变或确认任何方案。",
+        "requests": 0
+      }
+    }
+  ]
+}
