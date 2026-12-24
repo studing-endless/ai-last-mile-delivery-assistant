@@ -29,7 +29,7 @@ def main(out):
                 results.append({"width":width,"page":name,"overflow":overflow,"passed":overflow<=1})
                 if save and width in (1366,390):page.screenshot(path=str(out/f"{name}-{width}.png"),full_page=True,animations="disabled")
             page.goto(url+"/");expect(page.get_by_role("heading",name="AI 到底做了什么？")).to_be_visible()
-            expect(page.get_by_text("138",exact=True)).to_be_visible()
+            expect(page.get_by_text("145",exact=True)).to_be_visible()
             expect(page.get_by_text("最新版尚未重新测试",exact=False)).to_have_count(0)
             expect(page.locator(".hero-chart")).to_be_visible();check("01-home")
             if width==1366:page.screenshot(path=str(out/"home-top-1366.png"))
@@ -57,6 +57,10 @@ def main(out):
             if not page.get_by_role("table",name="试算结果对比").is_visible():
                 page.get_by_text("完整数值对比",exact=True).click()
             expect(page.get_by_role("table",name="试算结果对比")).to_be_visible()
+            expect(page.locator(".trial-chart-row .trial-risk-summary.risk-text")).to_contain_text("仍有风险 2 件")
+            expect(page.locator(".trial-table .trial-risk-summary.risk-text")).to_contain_text("仍有风险 2 件")
+            expect(page.locator(".trial-visual")).to_contain_text("风险恶化：")
+            expect(page.locator(".trial-visual")).to_contain_text("未指定无法核实")
             check("04-trial")
             assert page.locator("#trial-panel").evaluate("(e)=>e.getBoundingClientRect().width")>0
             page.locator("#trial-candidate").select_option("试算1")
@@ -69,7 +73,7 @@ def main(out):
             page.get_by_role("link",name="复核工作台",exact=True).click()
             page.get_by_role("link",name="查看 新增配送时段风险").click()
             expect(page.locator(".risk-visual")).to_contain_text("新增 4 件")
-            expect(page.locator(".risk-visual")).to_contain_text("预计超时 3小时10分19.6秒")
+            expect(page.locator(".risk-visual")).to_contain_text("超出时段 0秒 → 3小时10分19.6秒")
             expect(page.locator(".risk-visual .window-card")).to_have_count(4)
             if width in (1366,390):page.locator(".risk-visual").screenshot(path=str(out/f"risk-panel-{width}.png"),animations="disabled")
             check("08-risk",False)
