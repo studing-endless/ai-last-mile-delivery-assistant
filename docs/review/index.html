@@ -274,7 +274,8 @@ textarea,input[type="text"],select{font-size:16px}
 .trial-chart-row .business-chart{height:26px}
 .trial-chart-row .trial-row-label{display:grid;gap:2px}
 .trial-chart-row.trial-chart-best{background:#e6f2ea;border-color:#a7c9b3}
-.trial-chart-row .safe-text,.trial-chart-row .risk-text{font-size:15px}
+.trial-risk-summary{font-size:15px;overflow-wrap:anywhere;line-height:1.5}
+.trial-risk-summary small{color:var(--muted);font-weight:400}
 .trial-chart-row>div:nth-child(2)>strong{display:block;margin-top:3px;font-size:15px;text-align:center}
 .trial-numbers{margin-top:12px}
 .trial-numbers summary{padding:8px 0;color:var(--green);font-size:16px}
@@ -291,7 +292,7 @@ textarea,input[type="text"],select{font-size:16px}
  .delta-row,.position-row{grid-template-columns:3.7em minmax(0,1fr);gap:5px 8px}
  .delta-row strong,.position-row strong{grid-column:2;text-align:left}
  .trial-chart-row{grid-template-columns:minmax(0,1fr)}
- .trial-chart-row>.risk-text,.trial-chart-row>.safe-text{border-top:1px solid var(--line);padding-top:5px}
+ .trial-chart-row>.trial-risk-summary{border-top:1px solid var(--line);padding-top:5px}
  .trial-chart-row>div:nth-child(2)>strong{text-align:left}
  .trial-visual{padding:11px}
  .window-labels{display:grid;gap:4px}
@@ -618,10 +619,28 @@ function riskTimeline(task){
     }).join("")}
     <p class="chart-caption">${allRows.length>rows.length?`显示前 ${rows.length} 件，其余见下方具体依据。`:"显示全部已核实风险对象及变化。"} 所有图使用同一时间范围；时刻以 UTC 为准，风险为模拟估计。</p></section>`;
 }
+// One presentation for chart and table; never infer safety from zero newly affected packages.
+function trialRiskSummary(row) {
+  const original = row.windows_vs_original, current = row.windows_vs_current;
+  const added = `新增风险：原 ${fmt(row.new_risk_original)} · 当前 ${fmt(row.new_risk_current)} 件`;
+  if (!original || !current) {
+    const alert = row.risk_gate === false || row.new_risk_original > 0 || row.new_risk_current > 0;
+    return `<span class="trial-risk-summary ${alert ? "risk-text" : "muted"}">${safe(added)}<br>风险变化及覆盖未核实</span>`;
+  }
+  const worsening = `风险恶化：原 ${fmt(original.changes.worsened)} · 当前 ${fmt(current.changes.worsened)} 件`;
+  const conflict = `仍有风险 ${fmt(current.remaining)} 件 · 同站冲突 ${fmt(current.conflicts.length)} 站`;
+  const c = current.coverage;
+  const alert = row.risk_gate === false || row.new_risk_original > 0 || row.new_risk_current > 0 ||
+    original.changes.worsened > 0 || current.changes.worsened > 0 ||
+    original.conflicts.length > 0 || current.conflicts.length > 0 || current.remaining > 0;
+  const fullyCovered = c.total > 0 && c.valid === c.total && c.unspecified === 0 && c.invalid === 0;
+  const coverage = `有效时段 ${fmt(c.valid)}/${fmt(c.total)} 件${c.unspecified ? "；未指定无法核实" : ""}`;
+  return `<span class="trial-risk-summary ${alert ? "risk-text" : fullyCovered && row.risk_gate === true ? "safe-text" : "muted"}">${safe(added)}<br>${safe(worsening)}<br>${safe(conflict)}<br><small>${safe(coverage)}</small></span>`;
+}
 function trialChart(comparison){
   const rows=comparison.rows,max=Math.max(1,...rows.map(r=>Math.abs(r.finish_change)));
   return `<section class="trial-visual" aria-label="返站时刻变化对比"><div class="section-head"><h3>预计返站变化</h3><small>以当前新方案为基准</small></div><div class="delta-axis"><span>提前</span><span>不变</span><span>推迟</span></div>
-    ${rows.map(r=>`<div class="trial-chart-row ${r.label===comparison.earliest_safe?"trial-chart-best":""}"><div class="trial-row-label"><strong>${safe(trialName(r))}</strong><small>等待 ${duration(r.waiting_seconds)}</small></div><div>${deltaBar(r.finish_change, max,trialName(r)+" "+trialDelta(r.finish_change))}<strong class="${r.finish_change>0?"increase":r.finish_change<0?"decrease":""}">${trialDelta(r.finish_change)}</strong></div><span class="${r.new_risk_original||r.new_risk_current?"risk-text":"safe-text"}">新增风险：原 ${r.new_risk_original} · 当前 ${r.new_risk_current} 件</span></div>`).join("")}</section>`;
+    ${rows.map(r=>`<div class="trial-chart-row ${r.label===comparison.earliest_safe?"trial-chart-best":""}"><div class="trial-row-label"><strong>${safe(trialName(r))}</strong><small>等待 ${duration(r.waiting_seconds)}</small></div><div>${deltaBar(r.finish_change, max,trialName(r)+" "+trialDelta(r.finish_change))}<strong class="${r.finish_change>0?"increase":r.finish_change<0?"decrease":""}">${trialDelta(r.finish_change)}</strong></div>${trialRiskSummary(r)}</div>`).join("")}</section>`;
 }
 function renderQueue() {
   const queue = snapshot.queue;
@@ -718,7 +737,7 @@ function showTrialResult(task,question,result,output) {
   if(result.comparison){
     const comparison=result.comparison;
     const box=document.createElement("div");box.className="table-wrap trial-wrap";
-    box.innerHTML=`<table class="trial-table" aria-label="试算结果对比"><thead><tr><th>方案</th><th>等待时间</th><th>总耗时</th><th>预计返站（UTC）</th><th>较当前新方案</th><th>新增风险（件）</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr class="${row.label===comparison.earliest_safe?"trial-best":""}"><td data-label="方案"><strong>${safe(trialName(row))}</strong>${row.label===comparison.earliest_safe?'<small class="best-label">通过风险条件，优先复核</small>':""}</td><td data-label="等待时间">${duration(row.waiting_seconds)}</td><td data-label="总耗时">${duration(row.total_operation_seconds)}</td><td data-label="预计返站">${stamp(row.finish_utc,task.date)}</td><td data-label="较当前新方案">${trialDelta(row.finish_change)}</td><td data-label="新增风险（件）"><span class="${row.new_risk_original||row.new_risk_current?"increase":""}">相对原 ${fmt(row.new_risk_original)} · 相对当前 ${fmt(row.new_risk_current)}</span></td></tr>`).join("")}</tbody></table>`;
+    box.innerHTML=`<table class="trial-table" aria-label="试算结果对比"><thead><tr><th>方案</th><th>等待时间</th><th>总耗时</th><th>预计返站（UTC）</th><th>较当前新方案</th><th>配送时段风险</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr class="${row.label===comparison.earliest_safe?"trial-best":""}"><td data-label="方案"><strong>${safe(trialName(row))}</strong>${row.label===comparison.earliest_safe?'<small class="best-label">通过风险条件，优先复核</small>':""}</td><td data-label="等待时间">${duration(row.waiting_seconds)}</td><td data-label="总耗时">${duration(row.total_operation_seconds)}</td><td data-label="预计返站">${stamp(row.finish_utc,task.date)}</td><td data-label="较当前新方案">${trialDelta(row.finish_change)}</td><td data-label="配送时段风险">${trialRiskSummary(row)}</td></tr>`).join("")}</tbody></table>`;
     const chart=document.createElement("div");chart.className="trial-chart-host";chart.innerHTML=trialChart(comparison);output.append(chart);
     const details=document.createElement("details");details.className="trial-numbers";details.open=!window.matchMedia||!window.matchMedia("(max-width: 900px)").matches;
     const tableSummary=document.createElement("summary");tableSummary.textContent="完整数值对比";details.append(tableSummary,box);output.append(details);
